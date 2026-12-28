@@ -1,0 +1,15 @@
+﻿.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+key.properties
+.env
+.env.*
+Google_Sans_Flex.zip
+бекан релиз.zip
+
+*.zip

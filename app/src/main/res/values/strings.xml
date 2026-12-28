@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">2List</string>
+    <string name="tab_groceries">Groceries</string>
+    <string name="tab_misc">Other</string>
+</resources>
