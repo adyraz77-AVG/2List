@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -22,16 +23,21 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,13 +46,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -101,8 +102,13 @@ import com.shoppinglist.app.ui.components.RenameListDialog
 import com.shoppinglist.app.ui.components.ThemePickerDialog
 import com.shoppinglist.app.ui.components.listIconRes
 import com.shoppinglist.app.ui.theme.AppStrings
+import com.shoppinglist.app.ui.theme.LiquidBackdropState
+import com.shoppinglist.app.ui.theme.LiquidGlassSurface
 import com.shoppinglist.app.ui.theme.LocalAppStrings
+import com.shoppinglist.app.ui.theme.LocalIsDarkTheme
+import com.shoppinglist.app.ui.theme.liquidBackdropSource
 import com.shoppinglist.app.ui.theme.priorityColor
+import com.shoppinglist.app.ui.theme.rememberLiquidBackdropState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -174,6 +180,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
     }
 
     val currentListTitle = state.titleFor(state.selectedTab, strings)
+    val backdropState = rememberLiquidBackdropState()
+    val isDark = LocalIsDarkTheme.current
 
     val handleDelete: (ShoppingItem) -> Unit = { item ->
         viewModel.deleteItem(item)
@@ -193,112 +201,33 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showAddSheet = true
-                },
-                shape = RoundedCornerShape(18.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 2.dp,
-                    pressedElevation = 2.dp,
-                    focusedElevation = 2.dp,
-                    hoveredElevation = 2.dp
-                )
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = strings.addItemDesc,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 0.dp
-            ) {
-                ShoppingCategory.entries.forEach { category ->
-                    val selected = state.selectedTab == category
-                    val tabTitle = state.titleFor(category, strings)
-                    val badgeCount = when (category) {
-                        ShoppingCategory.GROCERIES -> state.groceriesRemainingCount
-                        ShoppingCategory.MISC -> state.miscRemainingCount
-                    }
-                    val iconRes = listIconRes(state.iconFor(category), selected = selected)
-
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            if (!selected) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.selectTab(category)
-                            }
-                        },
-                        icon = {
-                            BadgedBox(
-                                badge = {
-                                    if (badgeCount > 0) {
-                                        Badge(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        ) {
-                                            Text(
-                                                text = if (badgeCount > 99) "99+" else badgeCount.toString(),
-                                                style = MaterialTheme.typography.labelMedium
-                                            )
-                                        }
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    painter = painterResource(iconRes),
-                                    contentDescription = tabTitle
-                                )
-                            }
-                        },
-                        label = {
-                            Text(
-                                text = tabTitle,
-                                fontSize = 14.sp,
-                                lineHeight = 16.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-                }
-            }
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(bottom = 84.dp)
+            )
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             AnimatedContent(
                 targetState = state,
                 contentKey = { it.selectedTab },
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "tab_content",
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .liquidBackdropSource(backdropState)
             ) { tabState ->
                 val tabListTitle = tabState.titleFor(tabState.selectedTab, strings)
                 val isEmpty = tabState.activeItems.isEmpty() && tabState.checkedItems.isEmpty()
                 if (isEmpty) {
-                    Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    ) {
                         EditableListTitle(
                             title = tabListTitle,
                             contentDesc = strings.renameListDesc(tabListTitle),
@@ -318,8 +247,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                         contentPadding = PaddingValues(
                             start = 16.dp,
                             end = 16.dp,
-                            top = 66.dp,
-                            bottom = 104.dp
+                            top = innerPadding.calculateTopPadding() + 66.dp,
+                            bottom = innerPadding.calculateBottomPadding() + 168.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
@@ -430,6 +359,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             }
 
             FloatingTopActions(
+                backdropState = backdropState,
                 themeMode = state.themeMode,
                 hasAnyItems = state.activeItems.isNotEmpty() || state.checkedItems.isNotEmpty(),
                 hasCheckedItems = state.checkedItems.isNotEmpty(),
@@ -489,7 +419,57 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                 },
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .statusBarsPadding()
                     .padding(top = 8.dp, end = 16.dp)
+            )
+
+            // Liquid Glass "+" FAB with lens refraction above the floating bottom bar.
+            LiquidGlassSurface(
+                backdropState = backdropState,
+                shape = RoundedCornerShape(20.dp),
+                cornerRadiusDp = 20.dp,
+                tintColor = if (isDark) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f)
+                },
+                refractionDp = 16.dp,
+                blurDp = 10.dp,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showAddSheet = true
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(end = 16.dp, bottom = 92.dp)
+                    .size(58.dp)
+                    .semantics { contentDescription = strings.addItemDesc }
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            // Floating Liquid Glass bottom bar with sliding lens indicator.
+            LiquidGlassBottomBar(
+                backdropState = backdropState,
+                selectedTab = state.selectedTab,
+                titleFor = { state.titleFor(it, strings) },
+                iconFor = { state.iconFor(it) },
+                groceriesRemainingCount = state.groceriesRemainingCount,
+                miscRemainingCount = state.miscRemainingCount,
+                onSelectTab = { category ->
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    viewModel.selectTab(category)
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
             )
         }
     }
@@ -609,6 +589,7 @@ private fun EditableListTitle(
 
 @Composable
 private fun FloatingTopActions(
+    backdropState: LiquidBackdropState,
     themeMode: ThemeMode,
     hasAnyItems: Boolean,
     hasCheckedItems: Boolean,
@@ -627,7 +608,12 @@ private fun FloatingTopActions(
 ) {
     val strings = LocalAppStrings.current
     val density = LocalDensity.current
-    val containerColor = MaterialTheme.colorScheme.secondaryContainer
+    val isDark = LocalIsDarkTheme.current
+    val glassTint = if (isDark) {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.44f)
+    } else {
+        MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.56f)
+    }
     val contentColor = MaterialTheme.colorScheme.onSecondaryContainer
 
     Box(modifier = modifier) {
@@ -635,43 +621,44 @@ private fun FloatingTopActions(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                onClick = onReminder,
+            LiquidGlassSurface(
+                backdropState = backdropState,
                 shape = RoundedCornerShape(15.dp),
-                color = containerColor,
-                contentColor = contentColor,
-                shadowElevation = 2.dp,
+                cornerRadiusDp = 15.dp,
+                tintColor = glassTint,
+                refractionDp = 14.dp,
+                blurDp = 8.dp,
+                onClick = onReminder,
                 modifier = Modifier
                     .size(46.dp)
                     .semantics { contentDescription = strings.addReminderDesc }
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_notifications),
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_notifications),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(21.dp)
+                )
             }
 
-            Surface(
-                onClick = onShare,
-                enabled = hasAnyItems,
+            LiquidGlassSurface(
+                backdropState = backdropState,
                 shape = CircleShape,
-                color = if (hasAnyItems) containerColor else containerColor.copy(alpha = 0.45f),
-                contentColor = if (hasAnyItems) contentColor else contentColor.copy(alpha = 0.38f),
-                shadowElevation = if (hasAnyItems) 2.dp else 0.dp,
+                cornerRadiusDp = 23.dp,
+                tintColor = if (hasAnyItems) glassTint else glassTint.copy(alpha = 0.28f),
+                refractionDp = 14.dp,
+                blurDp = 8.dp,
+                onClick = if (hasAnyItems) onShare else null,
                 modifier = Modifier
                     .size(46.dp)
                     .semantics { contentDescription = strings.shareListDesc }
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share),
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_share),
+                    contentDescription = null,
+                    tint = if (hasAnyItems) contentColor else contentColor.copy(alpha = 0.38f),
+                    modifier = Modifier.size(21.dp)
+                )
             }
 
             val themeIcon = when (themeMode) {
@@ -679,43 +666,45 @@ private fun FloatingTopActions(
                 ThemeMode.LIGHT -> R.drawable.ic_theme_light
                 ThemeMode.DARK -> R.drawable.ic_theme_dark
             }
-            Surface(
-                onClick = onThemeClick,
+            LiquidGlassSurface(
+                backdropState = backdropState,
                 shape = RoundedCornerShape(15.dp),
-                color = containerColor,
-                contentColor = contentColor,
-                shadowElevation = 2.dp,
+                cornerRadiusDp = 15.dp,
+                tintColor = glassTint,
+                refractionDp = 14.dp,
+                blurDp = 8.dp,
+                onClick = onThemeClick,
                 modifier = Modifier
                     .size(46.dp)
                     .semantics { contentDescription = strings.themeTitle }
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(themeIcon),
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(themeIcon),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(21.dp)
+                )
             }
 
-            Surface(
-                onClick = onMenuToggle,
+            LiquidGlassSurface(
+                backdropState = backdropState,
                 shape = CircleShape,
-                color = containerColor,
-                contentColor = contentColor,
-                shadowElevation = 2.dp,
+                cornerRadiusDp = 18.dp,
+                tintColor = glassTint,
+                refractionDp = 14.dp,
+                blurDp = 8.dp,
+                onClick = onMenuToggle,
                 modifier = Modifier
                     .width(36.dp)
                     .height(46.dp)
                     .semantics { contentDescription = strings.moreOptions }
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_more_vert),
-                        contentDescription = null,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert),
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(21.dp)
+                )
             }
         }
 
@@ -828,6 +817,152 @@ private fun ExpressiveMenuItem(
                 text = text,
                 style = MaterialTheme.typography.labelLarge
             )
+        }
+    }
+}
+
+@Composable
+private fun LiquidGlassBottomBar(
+    backdropState: LiquidBackdropState,
+    selectedTab: ShoppingCategory,
+    titleFor: (ShoppingCategory) -> String,
+    iconFor: (ShoppingCategory) -> ListIcon,
+    groceriesRemainingCount: Int,
+    miscRemainingCount: Int,
+    onSelectTab: (ShoppingCategory) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isDark = LocalIsDarkTheme.current
+    val categories = ShoppingCategory.entries
+    val selectedIndex = categories.indexOf(selectedTab).coerceAtLeast(0)
+
+    LiquidGlassSurface(
+        backdropState = backdropState,
+        shape = CircleShape,
+        cornerRadiusDp = 34.dp,
+        refractionDp = 14.dp,
+        blurDp = 12.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .height(68.dp)
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+        ) {
+            val tabWidth = maxWidth / categories.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = tabWidth * selectedIndex,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "glass_tab_indicator"
+            )
+
+            val lensFill = if (isDark) {
+                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.14f)
+            } else {
+                androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f)
+            }
+            val lensRim = androidx.compose.ui.graphics.Brush.linearGradient(
+                colors = if (isDark) {
+                    listOf(
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.25f)
+                    )
+                } else {
+                    listOf(
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.95f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f)
+                    )
+                }
+            )
+
+            // Sliding active lens pill.
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(tabWidth)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(lensFill)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.16f else 0.10f))
+                    .border(1.5.dp, lensRim, CircleShape)
+            )
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                categories.forEach { category ->
+                    val selected = selectedTab == category
+                    val tabTitle = titleFor(category)
+                    val badgeCount = when (category) {
+                        ShoppingCategory.GROCERIES -> groceriesRemainingCount
+                        ShoppingCategory.MISC -> miscRemainingCount
+                    }
+                    val iconRes = listIconRes(iconFor(category), selected = selected)
+                    val tint = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .clickable(
+                                role = Role.Tab,
+                                onClick = {
+                                    if (!selected) onSelectTab(category)
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            BadgedBox(
+                                badge = {
+                                    if (badgeCount > 0) {
+                                        Badge(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary
+                                        ) {
+                                            Text(
+                                                text = if (badgeCount > 99) "99+" else badgeCount.toString(),
+                                                style = MaterialTheme.typography.labelMedium
+                                            )
+                                        }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    painter = painterResource(iconRes),
+                                    contentDescription = tabTitle,
+                                    tint = tint,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = tabTitle,
+                                color = tint,
+                                fontSize = 13.sp,
+                                lineHeight = 15.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
