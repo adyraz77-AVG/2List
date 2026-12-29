@@ -730,14 +730,18 @@ private fun FloatingTopActions(
                     ),
                     exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(1f, 0f))
                 ) {
-                    Surface(
+                    val menuFrostedTint = if (isDark) {
+                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.74f)
+                    } else {
+                        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.74f)
+                    }
+                    LiquidGlassSurface(
+                        backdropState = backdropState,
                         shape = RoundedCornerShape(24.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = 3.dp,
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                        ),
+                        cornerRadiusDp = 24.dp,
+                        tintColor = menuFrostedTint,
+                        refractionDp = 6.dp,
+                        blurDp = 16.dp,
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
                     ) {
                         Column(

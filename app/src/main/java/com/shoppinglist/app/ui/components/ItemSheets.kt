@@ -1,5 +1,7 @@
 package com.shoppinglist.app.ui.components
 
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,7 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +54,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -63,6 +68,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
 import com.shoppinglist.app.R
 import com.shoppinglist.app.data.AppLanguage
 import com.shoppinglist.app.data.ItemPriority
@@ -71,6 +78,7 @@ import com.shoppinglist.app.data.ShoppingCategory
 import com.shoppinglist.app.data.ShoppingItem
 import com.shoppinglist.app.data.ThemeMode
 import com.shoppinglist.app.ui.theme.LocalAppStrings
+import com.shoppinglist.app.ui.theme.LocalIsDarkTheme
 import com.shoppinglist.app.ui.theme.ResolvedLanguage
 import com.shoppinglist.app.ui.theme.currentSystemLanguageCode
 import com.shoppinglist.app.ui.theme.priorityCheckTint
@@ -125,12 +133,21 @@ fun ItemEditorBottomSheet(
         runCatching { focusRequester.requestFocus() }
     }
 
+    val isDark = LocalIsDarkTheme.current
+    val sheetBg = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.80f)
+    } else {
+        Color.White.copy(alpha = 0.80f)
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = sheetBg,
+        scrimColor = Color.Black.copy(alpha = 0.24f),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
+        FrostedDialogWindowEffect()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -467,9 +484,8 @@ fun RenameListDialog(
         runCatching { focusRequester.requestFocus() }
     }
 
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = strings.renameListTitle,
@@ -610,9 +626,8 @@ fun LanguagePickerDialog(
     val strings = LocalAppStrings.current
     val systemResolved = resolveLanguage(AppLanguage.SYSTEM, currentSystemLanguageCode())
 
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = strings.languageDialogTitle,
@@ -687,9 +702,8 @@ fun ThemePickerDialog(
     onDismiss: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = strings.themeTitle,
@@ -774,11 +788,13 @@ fun ClearTabConfirmDialog(
     onDismiss: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
-            Text(text = strings.clearDialogTitle(categoryLabel))
+            Text(
+                text = strings.clearDialogTitle(categoryLabel),
+                style = MaterialTheme.typography.titleLarge
+            )
         },
         text = {
             Text(
@@ -810,9 +826,8 @@ fun ImportExportDialog(
 ) {
     val strings = LocalAppStrings.current
 
-    AlertDialog(
+    FrostedAlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
                 text = strings.importExportTitle,
@@ -855,6 +870,81 @@ fun ImportExportDialog(
             )
         }
     )
+}
+
+@Composable
+private fun FrostedDialogWindowEffect() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val view = LocalView.current
+        DisposableEffect(view) {
+            val window = (view.parent as? DialogWindowProvider)?.window
+            if (window != null) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                window.setBackgroundBlurRadius(48)
+                val params = window.attributes
+                params.blurBehindRadius = 48
+                window.attributes = params
+            }
+            onDispose {}
+        }
+    }
+}
+
+@Composable
+private fun FrostedAlertDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit
+) {
+    val isDark = LocalIsDarkTheme.current
+    val containerColor = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.78f)
+    } else {
+        Color.White.copy(alpha = 0.78f)
+    }
+    val rimBrush = remember(isDark) {
+        if (isDark) {
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.34f),
+                    Color.White.copy(alpha = 0.10f),
+                    Color.White.copy(alpha = 0.20f)
+                )
+            )
+        } else {
+            Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.92f),
+                    Color.White.copy(alpha = 0.42f),
+                    Color.White.copy(alpha = 0.76f)
+                )
+            )
+        }
+    }
+
+    Dialog(onDismissRequest = onDismissRequest) {
+        FrostedDialogWindowEffect()
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = containerColor,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            border = BorderStroke(1.25.dp, rimBrush),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp)
+            ) {
+                title()
+                Spacer(modifier = Modifier.height(16.dp))
+                text()
+                Spacer(modifier = Modifier.height(24.dp))
+                confirmButton()
+            }
+        }
+    }
 }
 
 @Composable
