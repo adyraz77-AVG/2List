@@ -1,6 +1,7 @@
 package com.shoppinglist.app.ui
 
 import android.content.Intent
+import android.provider.CalendarContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -433,6 +434,13 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                 hasAnyItems = state.activeItems.isNotEmpty() || state.checkedItems.isNotEmpty(),
                 hasCheckedItems = state.checkedItems.isNotEmpty(),
                 showMenu = showOverflowMenu,
+                onReminder = {
+                    val calendarIntent = Intent(Intent.ACTION_INSERT).apply {
+                        data = CalendarContract.Events.CONTENT_URI
+                        putExtra(CalendarContract.Events.TITLE, currentListTitle)
+                    }
+                    runCatching { context.startActivity(calendarIntent) }
+                },
                 onShare = {
                     val shareText = buildShareText(
                         listTitle = currentListTitle,
@@ -605,6 +613,7 @@ private fun FloatingTopActions(
     hasAnyItems: Boolean,
     hasCheckedItems: Boolean,
     showMenu: Boolean,
+    onReminder: () -> Unit,
     onShare: () -> Unit,
     onThemeClick: () -> Unit,
     onMenuToggle: () -> Unit,
@@ -626,6 +635,25 @@ private fun FloatingTopActions(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            Surface(
+                onClick = onReminder,
+                shape = RoundedCornerShape(15.dp),
+                color = containerColor,
+                contentColor = contentColor,
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .size(46.dp)
+                    .semantics { contentDescription = strings.addReminderDesc }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_notifications),
+                        contentDescription = null,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
+            }
+
             Surface(
                 onClick = onShare,
                 enabled = hasAnyItems,
