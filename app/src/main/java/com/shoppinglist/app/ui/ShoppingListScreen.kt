@@ -716,8 +716,11 @@ private fun FloatingTopActions(
                     Surface(
                         shape = RoundedCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shadowElevation = 6.dp,
-                        tonalElevation = 2.dp,
+                        tonalElevation = 3.dp,
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        ),
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
                     ) {
                         Column(
