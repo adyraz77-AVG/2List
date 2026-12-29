@@ -380,13 +380,24 @@ fun ItemEditorBottomSheet(
                             )
                         },
                         leadingIcon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (isChecked) R.drawable.ic_done_all else R.drawable.ic_check
-                                ),
-                                contentDescription = null,
-                                modifier = Modifier.size(FilterChipDefaults.IconSize)
-                            )
+                            if (isChecked) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_done_all),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(FilterChipDefaults.IconSize)
+                                        .padding(1.dp)
+                                        .border(
+                                            width = 1.75.dp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            shape = CircleShape
+                                        )
+                                )
+                            }
                         },
                         shape = RoundedCornerShape(14.dp)
                     )
