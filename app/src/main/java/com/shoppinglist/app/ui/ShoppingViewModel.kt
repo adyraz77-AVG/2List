@@ -186,20 +186,32 @@ class ShoppingViewModel(application: Application) : AndroidViewModel(application
         title: String,
         note: String,
         category: ShoppingCategory,
-        priority: ItemPriority
+        priority: ItemPriority,
+        isChecked: Boolean
     ) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
+        val now = System.currentTimeMillis()
+        if (isChecked) {
+            _showCheckedSection.value = true
+        }
         viewModelScope.launch {
             repository.update { state ->
                 state.copy(
                     items = state.items.map { item ->
                         if (item.id == id) {
+                            val nextCheckedAt = when {
+                                !isChecked -> null
+                                item.isChecked -> item.checkedAt ?: now
+                                else -> now
+                            }
                             item.copy(
                                 title = cleanTitle,
                                 note = note.trim(),
                                 category = category,
-                                priority = priority
+                                priority = priority,
+                                isChecked = isChecked,
+                                checkedAt = nextCheckedAt
                             )
                         } else item
                     }

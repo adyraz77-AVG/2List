@@ -89,7 +89,7 @@ fun ItemEditorBottomSheet(
     checkedItems: List<ShoppingItem> = emptyList(),
     onRestoreCheckedItem: ((ShoppingItem) -> Unit)? = null,
     onDismiss: () -> Unit,
-    onSave: (title: String, note: String, category: ShoppingCategory, priority: ItemPriority) -> Unit,
+    onSave: (title: String, note: String, category: ShoppingCategory, priority: ItemPriority, isChecked: Boolean) -> Unit,
     onDelete: ((ShoppingItem) -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
@@ -101,6 +101,9 @@ fun ItemEditorBottomSheet(
     }
     var priority by rememberSaveable(existingItem?.id) {
         mutableStateOf(existingItem?.priority ?: ItemPriority.LOW)
+    }
+    var isChecked by rememberSaveable(existingItem?.id) {
+        mutableStateOf(existingItem?.isChecked ?: false)
     }
 
     val focusRequester = remember { FocusRequester() }
@@ -254,7 +257,7 @@ fun ItemEditorBottomSheet(
                 keyboardActions = KeyboardActions(
                     onDone = {
                         if (canSave) {
-                            onSave(title, note, category, priority)
+                            onSave(title, note, category, priority, isChecked)
                             onDismiss()
                         }
                     }
@@ -295,71 +298,98 @@ fun ItemEditorBottomSheet(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Priority selector: red, yellow, and green circles with no visible labels.
+            // Priority selector on the left, completion toggle on the right when editing.
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ItemPriority.entries.forEach { option ->
-                    val selected = priority == option
-                    val dotColor = priorityColor(option)
-                    val checkTint = priorityCheckTint(option)
-                    val scale by animateFloatAsState(
-                        targetValue = if (selected) 1.08f else 1.0f,
-                        label = "priority_scale"
-                    )
-                    val ringWidth by animateDpAsState(
-                        targetValue = if (selected) 2.5.dp else 0.dp,
-                        label = "priority_ring"
-                    )
+                Row(
+                    modifier = Modifier.selectableGroup(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ItemPriority.entries.forEach { option ->
+                        val selected = priority == option
+                        val dotColor = priorityColor(option)
+                        val checkTint = priorityCheckTint(option)
+                        val scale by animateFloatAsState(
+                            targetValue = if (selected) 1.08f else 1.0f,
+                            label = "priority_scale"
+                        )
+                        val ringWidth by animateDpAsState(
+                            targetValue = if (selected) 2.5.dp else 0.dp,
+                            label = "priority_ring"
+                        )
 
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .selectable(
-                                selected = selected,
-                                onClick = { priority = option },
-                                role = Role.RadioButton
-                            )
-                            .semantics {
-                                contentDescription = strings.priorityDesc(option)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .scale(scale)
-                                .then(
-                                    if (selected) {
-                                        Modifier.border(
-                                            width = ringWidth,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                            shape = CircleShape
-                                        )
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                                .padding(4.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .background(dotColor),
+                                .selectable(
+                                    selected = selected,
+                                    onClick = { priority = option },
+                                    role = Role.RadioButton
+                                )
+                                .semantics {
+                                    contentDescription = strings.priorityDesc(option)
+                                },
                             contentAlignment = Alignment.Center
                         ) {
-                            if (selected) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                    tint = checkTint,
-                                    modifier = Modifier.size(16.dp)
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .scale(scale)
+                                    .then(
+                                        if (selected) {
+                                            Modifier.border(
+                                                width = ringWidth,
+                                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                                shape = CircleShape
+                                            )
+                                        } else {
+                                            Modifier
+                                        }
+                                    )
+                                    .padding(4.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (selected) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_check),
+                                        contentDescription = null,
+                                        tint = checkTint,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
                             }
                         }
                     }
+                }
+
+                if (isEditing) {
+                    FilterChip(
+                        selected = isChecked,
+                        onClick = { isChecked = !isChecked },
+                        label = {
+                            Text(
+                                text = strings.checkedStatusLabel,
+                                maxLines = 1
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(
+                                    if (isChecked) R.drawable.ic_done_all else R.drawable.ic_check
+                                ),
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp)
+                    )
                 }
             }
 
@@ -370,7 +400,7 @@ fun ItemEditorBottomSheet(
                 cancelDescription = strings.cancel,
                 onConfirm = {
                     if (canSave) {
-                        onSave(title, note, category, priority)
+                        onSave(title, note, category, priority, isChecked)
                         onDismiss()
                     }
                 },

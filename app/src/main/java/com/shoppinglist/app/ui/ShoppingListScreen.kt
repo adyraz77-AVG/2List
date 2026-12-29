@@ -503,7 +503,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             checkedItems = state.allCheckedItems,
             onRestoreCheckedItem = viewModel::restoreCheckedItem,
             onDismiss = { showAddSheet = false },
-            onSave = { title, note, category, priority ->
+            onSave = { title, note, category, priority, _ ->
                 viewModel.addItem(title, note, category, priority)
             }
         )
@@ -516,8 +516,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             categoryLabel = { state.titleFor(it, strings) },
             categoryIcon = { state.iconFor(it) },
             onDismiss = { editingItem = null },
-            onSave = { title, note, category, priority ->
-                viewModel.updateItem(item.id, title, note, category, priority)
+            onSave = { title, note, category, priority, isChecked ->
+                viewModel.updateItem(item.id, title, note, category, priority, isChecked)
             },
             onDelete = handleDelete
         )
