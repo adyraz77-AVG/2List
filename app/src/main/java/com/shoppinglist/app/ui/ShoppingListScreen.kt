@@ -22,6 +22,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -447,7 +448,15 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                         Intent.createChooser(sendIntent, strings.shareListDesc)
                     )
                 },
-                onThemeClick = { showThemeDialog = true },
+                onThemeClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val nextMode = when (state.themeMode) {
+                        ThemeMode.SYSTEM -> ThemeMode.LIGHT
+                        ThemeMode.LIGHT -> ThemeMode.DARK
+                        ThemeMode.DARK -> ThemeMode.SYSTEM
+                    }
+                    viewModel.setThemeMode(nextMode)
+                },
                 onMenuToggle = { showOverflowMenu = !showOverflowMenu },
                 onMenuDismiss = { showOverflowMenu = false },
                 onRename = {
@@ -568,7 +577,7 @@ private fun EditableListTitle(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Box(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .clickable(
@@ -578,23 +587,14 @@ private fun EditableListTitle(
             .semantics {
                 contentDescription = contentDesc
             }
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Icon(
-            painter = painterResource(R.drawable.ic_edit),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-            modifier = Modifier.size(18.dp)
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -713,40 +713,49 @@ private fun FloatingTopActions(
                     ),
                     exit = fadeOut() + scaleOut(transformOrigin = TransformOrigin(1f, 0f))
                 ) {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shadowElevation = 6.dp,
+                        tonalElevation = 2.dp,
                         modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
                     ) {
-                        FloatingMenuPill(
-                            text = strings.renameListAction,
-                            iconRes = R.drawable.ic_edit,
-                            onClick = onRename
-                        )
-                        FloatingMenuPill(
-                            text = strings.languageMenuLabel,
-                            iconRes = R.drawable.ic_language,
-                            onClick = onLanguage
-                        )
-                        FloatingMenuPill(
-                            text = strings.importExportMenu,
-                            iconRes = R.drawable.ic_import_export,
-                            onClick = onImportExport
-                        )
-                        if (hasCheckedItems) {
-                            FloatingMenuPill(
-                                text = strings.clearCheckedMenu,
-                                iconRes = R.drawable.ic_done_all,
-                                onClick = onClearChecked
+                        Column(
+                            modifier = Modifier
+                                .width(IntrinsicSize.Max)
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            ExpressiveMenuItem(
+                                text = strings.renameListAction,
+                                iconRes = R.drawable.ic_edit,
+                                onClick = onRename
                             )
-                        }
-                        if (hasAnyItems) {
-                            FloatingMenuPill(
-                                text = strings.clearAllMenu,
-                                iconRes = R.drawable.ic_delete,
-                                isDestructive = true,
-                                onClick = onClearAll
+                            ExpressiveMenuItem(
+                                text = strings.languageMenuLabel,
+                                iconRes = R.drawable.ic_language,
+                                onClick = onLanguage
                             )
+                            ExpressiveMenuItem(
+                                text = strings.importExportMenu,
+                                iconRes = R.drawable.ic_import_export,
+                                onClick = onImportExport
+                            )
+                            if (hasCheckedItems) {
+                                ExpressiveMenuItem(
+                                    text = strings.clearCheckedMenu,
+                                    iconRes = R.drawable.ic_done_all,
+                                    onClick = onClearChecked
+                                )
+                            }
+                            if (hasAnyItems) {
+                                ExpressiveMenuItem(
+                                    text = strings.clearAllMenu,
+                                    iconRes = R.drawable.ic_delete,
+                                    isDestructive = true,
+                                    onClick = onClearAll
+                                )
+                            }
                         }
                     }
                 }
@@ -756,38 +765,34 @@ private fun FloatingTopActions(
 }
 
 @Composable
-private fun FloatingMenuPill(
+private fun ExpressiveMenuItem(
     text: String,
     iconRes: Int,
     onClick: () -> Unit,
     isDestructive: Boolean = false
 ) {
-    val containerColor = if (isDestructive) {
-        MaterialTheme.colorScheme.errorContainer
-    } else {
-        MaterialTheme.colorScheme.primaryContainer
-    }
     val contentColor = if (isDestructive) {
-        MaterialTheme.colorScheme.onErrorContainer
+        MaterialTheme.colorScheme.error
     } else {
-        MaterialTheme.colorScheme.onPrimaryContainer
+        MaterialTheme.colorScheme.onSurface
     }
     Surface(
         onClick = onClick,
-        shape = CircleShape,
-        color = containerColor,
-        contentColor = contentColor
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0f),
+        contentColor = contentColor,
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 painter = painterResource(iconRes),
                 contentDescription = null,
-                modifier = Modifier.size(19.dp)
+                modifier = Modifier.size(20.dp)
             )
-            Spacer(modifier = Modifier.width(10.dp))
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelLarge
