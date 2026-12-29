@@ -370,27 +370,41 @@ fun ItemEditorBottomSheet(
                 }
 
                 if (isEditing) {
-                    FilterChip(
-                        selected = isChecked,
+                    Surface(
                         onClick = { isChecked = !isChecked },
-                        label = {
-                            Text(
-                                text = strings.checkedStatusLabel,
-                                maxLines = 1
-                            )
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isChecked) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0f)
                         },
-                        leadingIcon = {
+                        contentColor = if (isChecked) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        border = if (isChecked) {
+                            null
+                        } else {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                        },
+                        modifier = Modifier
+                            .size(48.dp)
+                            .semantics {
+                                contentDescription = strings.checkedStatusLabel
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
                             if (isChecked) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_done_all),
                                     contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             } else {
                                 Box(
                                     modifier = Modifier
-                                        .size(FilterChipDefaults.IconSize)
-                                        .padding(1.dp)
+                                        .size(18.dp)
                                         .border(
                                             width = 1.75.dp,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -398,9 +412,8 @@ fun ItemEditorBottomSheet(
                                         )
                                 )
                             }
-                        },
-                        shape = RoundedCornerShape(14.dp)
-                    )
+                        }
+                    }
                 }
             }
 
