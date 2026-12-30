@@ -1,5 +1,6 @@
 package com.shoppinglist.app.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.CalendarContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -7,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,6 +22,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,14 +30,17 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,12 +57,10 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -101,6 +106,7 @@ import com.shoppinglist.app.ui.components.listIconRes
 import com.shoppinglist.app.ui.theme.AppStrings
 import com.shoppinglist.app.ui.theme.LocalAppStrings
 import com.shoppinglist.app.ui.theme.priorityColor
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -126,6 +132,18 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
     var showOverflowMenu by remember { mutableStateOf(false) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var showImportExportDialog by remember { mutableStateOf(false) }
+    var openedItemId by remember { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+
+    LaunchedEffect(state.selectedTab) {
+        openedItemId = null
+    }
+
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (listState.isScrollInProgress && openedItemId != null) {
+            openedItemId = null
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -292,6 +310,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                     }
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
                             start = 16.dp,
@@ -345,14 +364,53 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                         items = tabState.activeItems,
                         key = { _, item -> item.id }
                     ) { index, item ->
+                        val isOpened = openedItemId == item.id
                         ShoppingItemCard(
                             item = item,
                             shape = segmentedItemShape(index, tabState.activeItems.size),
-                            onToggleChecked = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.toggleItemChecked(item.id)
+                            isOpened = isOpened,
+                            onOpen = { openedItemId = item.id },
+                            onClose = {
+                                if (openedItemId == item.id) openedItemId = null
                             },
-                            onClick = { editingItem = item },
+                            onShare = {
+                                val text = buildItemShareText(item)
+                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, text)
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(sendIntent, strings.shareListDesc)
+                                )
+                            },
+                            onReminder = {
+                                val calendarIntent = Intent(Intent.ACTION_INSERT).apply {
+                                    data = CalendarContract.Events.CONTENT_URI
+                                    putExtra(CalendarContract.Events.TITLE, item.title)
+                                    if (item.note.isNotBlank()) {
+                                        putExtra(CalendarContract.Events.DESCRIPTION, item.note.trim())
+                                    }
+                                }
+                                try {
+                                    context.startActivity(calendarIntent)
+                                } catch (_: ActivityNotFoundException) {
+                                }
+                            },
+                            onToggleChecked = {
+                                if (isOpened) {
+                                    openedItemId = null
+                                } else {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.toggleItemChecked(item.id)
+                                }
+                            },
+                            onClick = {
+                                if (isOpened) {
+                                    openedItemId = null
+                                } else {
+                                    editingItem = item
+                                }
+                            },
                             modifier = Modifier.animateItem(
                                 placementSpec = spring(
                                     dampingRatio = Spring.DampingRatioLowBouncy,
@@ -385,14 +443,56 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                                 items = tabState.checkedItems,
                                 key = { _, item -> item.id }
                             ) { index, item ->
+                                val isOpened = openedItemId == item.id
                                 ShoppingItemCard(
                                     item = item,
                                     shape = segmentedItemShape(index, tabState.checkedItems.size),
-                                    onToggleChecked = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        viewModel.toggleItemChecked(item.id)
+                                    isOpened = isOpened,
+                                    onOpen = { openedItemId = item.id },
+                                    onClose = {
+                                        if (openedItemId == item.id) openedItemId = null
                                     },
-                                    onClick = { editingItem = item },
+                                    onShare = {
+                                        val text = buildItemShareText(item)
+                                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                            type = "text/plain"
+                                            putExtra(Intent.EXTRA_TEXT, text)
+                                        }
+                                        context.startActivity(
+                                            Intent.createChooser(sendIntent, strings.shareListDesc)
+                                        )
+                                    },
+                                    onReminder = {
+                                        val calendarIntent = Intent(Intent.ACTION_INSERT).apply {
+                                            data = CalendarContract.Events.CONTENT_URI
+                                            putExtra(CalendarContract.Events.TITLE, item.title)
+                                            if (item.note.isNotBlank()) {
+                                                putExtra(
+                                                    CalendarContract.Events.DESCRIPTION,
+                                                    item.note.trim()
+                                                )
+                                            }
+                                        }
+                                        try {
+                                            context.startActivity(calendarIntent)
+                                        } catch (_: ActivityNotFoundException) {
+                                        }
+                                    },
+                                    onToggleChecked = {
+                                        if (isOpened) {
+                                            openedItemId = null
+                                        } else {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.toggleItemChecked(item.id)
+                                        }
+                                    },
+                                    onClick = {
+                                        if (isOpened) {
+                                            openedItemId = null
+                                        } else {
+                                            editingItem = item
+                                        }
+                                    },
                                     modifier = Modifier.animateItem(
                                         placementSpec = spring(
                                             dampingRatio = Spring.DampingRatioLowBouncy,
@@ -811,9 +911,155 @@ private fun ExpressiveMenuItem(
 }
 
 @Composable
+private fun SwipeableRevealItem(
+    itemId: String,
+    isOpened: Boolean,
+    shape: RoundedCornerShape,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+    onShareClick: () -> Unit,
+    onReminderClick: () -> Unit,
+    shareDescription: String,
+    reminderDescription: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val density = LocalDensity.current
+    val revealWidth = 136.dp
+    val revealWidthPx = with(density) { revealWidth.toPx() }
+    val offsetX = remember(itemId) { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var isDragging by remember(itemId) { mutableStateOf(false) }
+    val snapSpec = remember {
+        spring<Float>(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        )
+    }
+
+    LaunchedEffect(isOpened, revealWidthPx) {
+        if (!isDragging) {
+            offsetX.animateTo(if (isOpened) revealWidthPx else 0f, snapSpec)
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+    ) {
+        // Left reveal action panel.
+        Row(
+            modifier = Modifier
+                .width(revealWidth)
+                .matchParentSize()
+                .align(Alignment.CenterStart)
+        ) {
+            Surface(
+                onClick = {
+                    onClose()
+                    onShareClick()
+                },
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .semantics { contentDescription = shareDescription }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_share),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            Surface(
+                onClick = {
+                    onClose()
+                    onReminderClick()
+                },
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .semantics { contentDescription = reminderDescription }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_notifications),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+
+        // Foreground draggable card.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                .pointerInput(itemId, revealWidthPx) {
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            isDragging = true
+                            if (!isOpened) {
+                                onOpen()
+                            }
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            change.consume()
+                            scope.launch {
+                                val next = (offsetX.value + dragAmount).coerceIn(0f, revealWidthPx)
+                                offsetX.snapTo(next)
+                            }
+                        },
+                        onDragEnd = {
+                            isDragging = false
+                            val threshold = if (isOpened) {
+                                revealWidthPx * 0.65f
+                            } else {
+                                revealWidthPx * 0.4f
+                            }
+                            val shouldOpen = offsetX.value > threshold
+                            if (shouldOpen) {
+                                onOpen()
+                                scope.launch { offsetX.animateTo(revealWidthPx, snapSpec) }
+                            } else {
+                                onClose()
+                                scope.launch { offsetX.animateTo(0f, snapSpec) }
+                            }
+                        },
+                        onDragCancel = {
+                            isDragging = false
+                            if (isOpened) {
+                                scope.launch { offsetX.animateTo(revealWidthPx, snapSpec) }
+                            } else {
+                                onClose()
+                                scope.launch { offsetX.animateTo(0f, snapSpec) }
+                            }
+                        }
+                    )
+                }
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
 private fun ShoppingItemCard(
     item: ShoppingItem,
     shape: RoundedCornerShape,
+    isOpened: Boolean,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+    onShare: () -> Unit,
+    onReminder: () -> Unit,
     onToggleChecked: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -856,47 +1102,18 @@ private fun ShoppingItemCard(
         targetValue = if (item.isChecked) 0.42f else 1.0f,
         label = "priority_dot_alpha"
     )
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                onToggleChecked()
-            }
-            false
-        }
-    )
 
-    SwipeToDismissBox(
-        state = dismissState,
-        modifier = modifier.fillMaxWidth(),
-        enableDismissFromStartToEnd = false,
-        enableDismissFromEndToStart = true,
-        backgroundContent = {
-            val swipeBgColor = if (item.isChecked) {
-                MaterialTheme.colorScheme.surfaceVariant
-            } else {
-                MaterialTheme.colorScheme.primaryContainer
-            }
-            val swipeIconTint = if (item.isChecked) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(swipeBgColor)
-                    .padding(horizontal = 20.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_check),
-                    contentDescription = null,
-                    tint = swipeIconTint,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-        }
+    SwipeableRevealItem(
+        itemId = item.id,
+        isOpened = isOpened,
+        shape = shape,
+        onOpen = onOpen,
+        onClose = onClose,
+        onShareClick = onShare,
+        onReminderClick = onReminder,
+        shareDescription = strings.shareListDesc,
+        reminderDescription = strings.addReminderDesc,
+        modifier = modifier
     ) {
         Surface(
             modifier = Modifier
@@ -1176,6 +1393,14 @@ private fun segmentedItemShape(index: Int, count: Int): RoundedCornerShape {
             bottomEnd = outer
         )
         else -> RoundedCornerShape(inner)
+    }
+}
+
+private fun buildItemShareText(item: ShoppingItem): String {
+    return if (item.note.isNotBlank()) {
+        "${item.title}\n${item.note.trim()}"
+    } else {
+        item.title
     }
 }
 
