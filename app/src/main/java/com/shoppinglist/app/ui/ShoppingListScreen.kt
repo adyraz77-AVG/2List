@@ -1227,7 +1227,7 @@ private fun ShoppingItemCard(
                     style = MaterialTheme.typography.bodyLarge,
                     color = textColor,
                     textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (item.note.isNotBlank()) {
@@ -1239,7 +1239,7 @@ private fun ShoppingItemCard(
                             alpha = if (item.isChecked) 0.55f else 0.9f
                         ),
                         textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None,
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }

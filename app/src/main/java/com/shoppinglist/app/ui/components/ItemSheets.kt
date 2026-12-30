@@ -148,7 +148,7 @@ fun ItemEditorBottomSheet(
 
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it },
+                onValueChange = { title = it.take(30) },
                 label = { Text(strings.nameLabel) },
                 placeholder = {
                     Text(
@@ -248,7 +248,8 @@ fun ItemEditorBottomSheet(
                 onValueChange = { note = it },
                 label = { Text(strings.noteLabel) },
                 placeholder = { Text(strings.notePlaceholder) },
-                singleLine = true,
+                singleLine = false,
+                maxLines = 4,
                 shape = RoundedCornerShape(16.dp),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
