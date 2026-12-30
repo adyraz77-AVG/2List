@@ -133,16 +133,9 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
     var showClearConfirm by remember { mutableStateOf(false) }
     var showImportExportDialog by remember { mutableStateOf(false) }
     var openedItemId by remember { mutableStateOf<String?>(null) }
-    val listState = rememberLazyListState()
 
     LaunchedEffect(state.selectedTab) {
         openedItemId = null
-    }
-
-    LaunchedEffect(listState.isScrollInProgress) {
-        if (listState.isScrollInProgress && openedItemId != null) {
-            openedItemId = null
-        }
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -309,6 +302,13 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                         )
                     }
                 } else {
+                    val listState = rememberLazyListState()
+                    LaunchedEffect(listState.isScrollInProgress) {
+                        if (listState.isScrollInProgress && openedItemId != null) {
+                            openedItemId = null
+                        }
+                    }
+
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
