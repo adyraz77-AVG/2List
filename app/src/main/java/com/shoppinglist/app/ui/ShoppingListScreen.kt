@@ -37,8 +37,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -225,10 +223,6 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                 ShoppingCategory.entries.forEach { category ->
                     val selected = state.selectedTab == category
                     val tabTitle = state.titleFor(category, strings)
-                    val badgeCount = when (category) {
-                        ShoppingCategory.GROCERIES -> state.groceriesRemainingCount
-                        ShoppingCategory.MISC -> state.miscRemainingCount
-                    }
                     val iconRes = listIconRes(state.iconFor(category), selected = selected)
 
                     NavigationBarItem(
@@ -240,26 +234,10 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                             }
                         },
                         icon = {
-                            BadgedBox(
-                                badge = {
-                                    if (badgeCount > 0) {
-                                        Badge(
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary
-                                        ) {
-                                            Text(
-                                                text = if (badgeCount > 99) "99+" else badgeCount.toString(),
-                                                style = MaterialTheme.typography.labelMedium
-                                            )
-                                        }
-                                    }
-                                }
-                            ) {
-                                Icon(
-                                    painter = painterResource(iconRes),
-                                    contentDescription = tabTitle
-                                )
-                            }
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = tabTitle
+                            )
                         },
                         label = {
                             Text(
@@ -333,11 +311,11 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                                     .animateItem()
                             )
                         }
-                    val subtitle = buildSubtitle(
-                        strings = strings,
-                        activeCount = tabState.activeItems.size,
-                        checkedCount = tabState.checkedItems.size
-                    )
+                    val subtitle = if (tabState.activeItems.isNotEmpty()) {
+                        strings.subtitleActiveOnly(tabState.activeItems.size)
+                    } else {
+                        null
+                    }
                     if (subtitle != null) {
                         item(key = "status_summary") {
                             Text(
@@ -1177,15 +1155,6 @@ private fun EmptyCategoryState(
                 textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-private fun buildSubtitle(strings: AppStrings, activeCount: Int, checkedCount: Int): String? {
-    return when {
-        activeCount == 0 && checkedCount == 0 -> null
-        activeCount > 0 && checkedCount == 0 -> strings.subtitleActiveOnly(activeCount)
-        activeCount == 0 && checkedCount > 0 -> strings.subtitleCheckedOnly(checkedCount)
-        else -> strings.subtitleBoth(activeCount, checkedCount)
     }
 }
 
