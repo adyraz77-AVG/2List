@@ -914,11 +914,13 @@ private fun ExpressiveMenuItem(
 private fun SwipeableRevealItem(
     itemId: String,
     isOpened: Boolean,
+    isChecked: Boolean,
     shape: RoundedCornerShape,
     onOpen: () -> Unit,
     onClose: () -> Unit,
     onShareClick: () -> Unit,
     onReminderClick: () -> Unit,
+    onToggleChecked: () -> Unit,
     shareDescription: String,
     reminderDescription: String,
     modifier: Modifier = Modifier,
@@ -927,9 +929,12 @@ private fun SwipeableRevealItem(
     val density = LocalDensity.current
     val revealWidth = 136.dp
     val revealWidthPx = with(density) { revealWidth.toPx() }
+    val toggleMaxPx = with(density) { 104.dp.toPx() }
+    val toggleThresholdPx = with(density) { 64.dp.toPx() }
     val offsetX = remember(itemId) { Animatable(0f) }
     val scope = rememberCoroutineScope()
     var isDragging by remember(itemId) { mutableStateOf(false) }
+    var startedOpened by remember(itemId) { mutableStateOf(false) }
     val snapSpec = remember {
         spring<Float>(
             dampingRatio = Spring.DampingRatioNoBouncy,
@@ -948,50 +953,83 @@ private fun SwipeableRevealItem(
             .fillMaxWidth()
             .clip(shape)
     ) {
-        // Left reveal action panel.
-        Row(
-            modifier = Modifier
-                .width(revealWidth)
-                .matchParentSize()
-                .align(Alignment.CenterStart)
-        ) {
-            Surface(
-                onClick = {
-                    onClose()
-                    onShareClick()
-                },
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .semantics { contentDescription = shareDescription }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_share),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp)
-                    )
+        // Background layer matching the card height without altering width constraints.
+        Box(modifier = Modifier.matchParentSize()) {
+            // Left reveal action panel (Share + Reminder).
+            if (offsetX.value >= 0f) {
+                Row(
+                    modifier = Modifier
+                        .width(revealWidth)
+                        .fillMaxHeight()
+                        .align(Alignment.CenterStart)
+                ) {
+                    Surface(
+                        onClick = {
+                            onClose()
+                            onShareClick()
+                        },
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics { contentDescription = shareDescription }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_share),
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        onClick = {
+                            onClose()
+                            onReminderClick()
+                        },
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics { contentDescription = reminderDescription }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_notifications),
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
                 }
             }
 
-            Surface(
-                onClick = {
-                    onClose()
-                    onReminderClick()
-                },
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .semantics { contentDescription = reminderDescription }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+            // Right-to-left swipe background for toggling completion status.
+            if (offsetX.value < 0f) {
+                val swipeBgColor = if (isChecked) {
+                    MaterialTheme.colorScheme.surfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer
+                }
+                val swipeIconTint = if (isChecked) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(swipeBgColor)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
                     Icon(
-                        painter = painterResource(R.drawable.ic_notifications),
+                        painter = painterResource(R.drawable.ic_check),
                         contentDescription = null,
+                        tint = swipeIconTint,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -1007,6 +1045,7 @@ private fun SwipeableRevealItem(
                     detectHorizontalDragGestures(
                         onDragStart = {
                             isDragging = true
+                            startedOpened = isOpened
                             if (!isOpened) {
                                 onOpen()
                             }
@@ -1014,29 +1053,32 @@ private fun SwipeableRevealItem(
                         onHorizontalDrag = { change, dragAmount ->
                             change.consume()
                             scope.launch {
-                                val next = (offsetX.value + dragAmount).coerceIn(0f, revealWidthPx)
+                                val minOffset = if (startedOpened) 0f else -toggleMaxPx
+                                val next = (offsetX.value + dragAmount).coerceIn(minOffset, revealWidthPx)
                                 offsetX.snapTo(next)
                             }
                         },
                         onDragEnd = {
                             isDragging = false
-                            val threshold = if (isOpened) {
-                                revealWidthPx * 0.65f
-                            } else {
-                                revealWidthPx * 0.4f
-                            }
-                            val shouldOpen = offsetX.value > threshold
-                            if (shouldOpen) {
-                                onOpen()
-                                scope.launch { offsetX.animateTo(revealWidthPx, snapSpec) }
-                            } else {
-                                onClose()
-                                scope.launch { offsetX.animateTo(0f, snapSpec) }
+                            when {
+                                !startedOpened && offsetX.value <= -toggleThresholdPx -> {
+                                    onClose()
+                                    onToggleChecked()
+                                    scope.launch { offsetX.animateTo(0f, snapSpec) }
+                                }
+                                offsetX.value > (if (startedOpened) revealWidthPx * 0.65f else revealWidthPx * 0.4f) -> {
+                                    onOpen()
+                                    scope.launch { offsetX.animateTo(revealWidthPx, snapSpec) }
+                                }
+                                else -> {
+                                    onClose()
+                                    scope.launch { offsetX.animateTo(0f, snapSpec) }
+                                }
                             }
                         },
                         onDragCancel = {
                             isDragging = false
-                            if (isOpened) {
+                            if (startedOpened) {
                                 scope.launch { offsetX.animateTo(revealWidthPx, snapSpec) }
                             } else {
                                 onClose()
@@ -1106,11 +1148,13 @@ private fun ShoppingItemCard(
     SwipeableRevealItem(
         itemId = item.id,
         isOpened = isOpened,
+        isChecked = item.isChecked,
         shape = shape,
         onOpen = onOpen,
         onClose = onClose,
         onShareClick = onShare,
         onReminderClick = onReminder,
+        onToggleChecked = onToggleChecked,
         shareDescription = strings.shareListDesc,
         reminderDescription = strings.addReminderDesc,
         modifier = modifier
