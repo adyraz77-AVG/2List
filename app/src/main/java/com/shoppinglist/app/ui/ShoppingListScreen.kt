@@ -330,8 +330,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                                     .animateItem()
                             )
                         }
-                    val subtitle = if (tabState.activeItems.isNotEmpty()) {
-                        strings.subtitleActiveOnly(tabState.activeItems.size)
+                    val subtitle = if (tabState.activeItems.isNotEmpty() || tabState.checkedItems.isNotEmpty()) {
+                        "${tabState.activeItems.size} / ${tabState.checkedItems.size}"
                     } else {
                         null
                     }
@@ -424,7 +424,6 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                     if (tabState.checkedItems.isNotEmpty()) {
                         item(key = "checked_section_header") {
                             CheckedSectionHeader(
-                                count = tabState.checkedItems.size,
                                 expanded = tabState.showCheckedSection,
                                 onToggleExpanded = viewModel::toggleCheckedSectionExpanded,
                                 onClearChecked = viewModel::clearCheckedInCurrentTab,
@@ -1265,7 +1264,6 @@ private fun ShoppingItemCard(
 
 @Composable
 private fun CheckedSectionHeader(
-    count: Int,
     expanded: Boolean,
     onToggleExpanded: () -> Unit,
     onClearChecked: () -> Unit,
@@ -1300,7 +1298,7 @@ private fun CheckedSectionHeader(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = strings.checkedSection(count),
+                text = if (expanded) strings.hideCheckedLabel else strings.showCheckedLabel,
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
