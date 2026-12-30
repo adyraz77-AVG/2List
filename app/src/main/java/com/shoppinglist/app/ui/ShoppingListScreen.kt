@@ -955,8 +955,8 @@ private fun SwipeableRevealItem(
     ) {
         // Background layer matching the card height without altering width constraints.
         Box(modifier = Modifier.matchParentSize()) {
-            // Left reveal action panel (Share + Reminder).
-            if (offsetX.value >= 0f) {
+            // Left reveal action panel (Share + Reminder), only rendered while swiped open.
+            if (offsetX.value > 0.5f) {
                 Row(
                     modifier = Modifier
                         .width(revealWidth)
