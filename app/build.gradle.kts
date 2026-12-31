@@ -13,8 +13,8 @@ android {
         applicationId = "com.shoppinglist.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.3.13"
+        versionCode = 18
+        versionName = "1.3.14"
 
         vectorDrawables {
             useSupportLibrary = true

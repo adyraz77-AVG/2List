@@ -38,6 +38,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -96,7 +97,10 @@ fun ItemEditorBottomSheet(
     onDelete: ((ShoppingItem) -> Unit)? = null
 ) {
     val strings = LocalAppStrings.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden }
+    )
     var title by rememberSaveable(existingItem?.id) { mutableStateOf(existingItem?.title ?: "") }
     var note by rememberSaveable(existingItem?.id) { mutableStateOf(existingItem?.note ?: "") }
     var category by rememberSaveable(existingItem?.id) {
@@ -153,7 +157,7 @@ fun ItemEditorBottomSheet(
 
             OutlinedTextField(
                 value = title,
-                onValueChange = { title = it.take(30) },
+                onValueChange = { title = it },
                 label = { Text(strings.nameLabel) },
                 placeholder = {
                     Text(
@@ -161,7 +165,8 @@ fun ItemEditorBottomSheet(
                         else strings.miscPlaceholder
                     )
                 },
-                singleLine = true,
+                singleLine = false,
+                maxLines = 4,
                 shape = RoundedCornerShape(16.dp),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
@@ -250,11 +255,10 @@ fun ItemEditorBottomSheet(
 
             OutlinedTextField(
                 value = note,
-                onValueChange = { note = it },
+                onValueChange = { note = it.take(30) },
                 label = { Text(strings.noteLabel) },
                 placeholder = { Text(strings.notePlaceholder) },
-                singleLine = false,
-                maxLines = 4,
+                singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
@@ -626,7 +630,11 @@ fun LanguagePickerDialog(
             )
         },
         text = {
-            Column(modifier = Modifier.selectableGroup()) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .selectableGroup()
+            ) {
                 val options = listOf(
                     Triple(
                         AppLanguage.SYSTEM,
@@ -634,6 +642,12 @@ fun LanguagePickerDialog(
                         strings.languageSystemDesc(systemResolved)
                     ),
                     Triple(AppLanguage.EN, ResolvedLanguage.EN.nativeName, null),
+                    Triple(AppLanguage.DE, ResolvedLanguage.DE.nativeName, null),
+                    Triple(AppLanguage.FR, ResolvedLanguage.FR.nativeName, null),
+                    Triple(AppLanguage.IT, ResolvedLanguage.IT.nativeName, null),
+                    Triple(AppLanguage.ES, ResolvedLanguage.ES.nativeName, null),
+                    Triple(AppLanguage.CS, ResolvedLanguage.CS.nativeName, null),
+                    Triple(AppLanguage.PL, ResolvedLanguage.PL.nativeName, null),
                     Triple(AppLanguage.UK, ResolvedLanguage.UK.nativeName, null),
                     Triple(AppLanguage.RU, ResolvedLanguage.RU.nativeName, null)
                 )

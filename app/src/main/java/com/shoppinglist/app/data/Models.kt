@@ -40,6 +40,12 @@ enum class ThemeMode {
 enum class AppLanguage {
     SYSTEM,
     EN,
+    DE,
+    FR,
+    IT,
+    ES,
+    CS,
+    PL,
     RU,
     UK
 }

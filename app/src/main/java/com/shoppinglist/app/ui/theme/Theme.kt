@@ -1,6 +1,9 @@
 package com.shoppinglist.app.ui.theme
 
 import android.os.Build
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -26,6 +29,34 @@ import com.shoppinglist.app.data.ThemeMode
 import java.util.Locale
 
 val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
+/**
+ * Material 3 Expressive motion scheme tokens (equivalent to MaterialTheme.motionScheme
+ * in Material 3 1.4+, provided here for Compose BOM 2024.09.02 / Material 3 1.3.0).
+ * Spatial specs use a low damping ratio for subtle expressive bounce;
+ * effects specs use DampingRatioNoBouncy (1.0f) for smooth color/alpha transitions.
+ */
+object ExpressiveMotionScheme {
+    fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.6f,
+        stiffness = 800f
+    )
+
+    fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = 0.8f,
+        stiffness = 380f
+    )
+
+    fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 3800f
+    )
+
+    fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = spring(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = 1600f
+    )
+}
 
 // Fallback Material 3 tonal palettes derived from the app icon's blue (#3186FF)
 // for devices running Android 8.0–11 (API 26–30) without Monet dynamic color.

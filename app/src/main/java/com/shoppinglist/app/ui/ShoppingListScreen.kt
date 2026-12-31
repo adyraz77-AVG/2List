@@ -11,6 +11,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -23,8 +24,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +41,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -48,9 +52,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -104,8 +106,10 @@ import com.shoppinglist.app.ui.components.RenameListDialog
 import com.shoppinglist.app.ui.components.ThemePickerDialog
 import com.shoppinglist.app.ui.components.listIconRes
 import com.shoppinglist.app.ui.theme.AppStrings
+import com.shoppinglist.app.ui.theme.ExpressiveMotionScheme
 import com.shoppinglist.app.ui.theme.LocalAppStrings
 import com.shoppinglist.app.ui.theme.priorityColor
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -227,51 +231,22 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             }
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 0.dp
-            ) {
-                ShoppingCategory.entries.forEach { category ->
-                    val selected = state.selectedTab == category
-                    val tabTitle = state.titleFor(category, strings)
-                    val iconRes = listIconRes(state.iconFor(category), selected = selected)
-
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            if (!selected) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.selectTab(category)
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(iconRes),
-                                contentDescription = tabTitle
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = tabTitle,
-                                fontSize = 14.sp,
-                                lineHeight = 16.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
+            ExpressiveNavigationBar(
+                selectedTab = state.selectedTab,
+                titleFor = { state.titleFor(it, strings) },
+                iconFor = { state.iconFor(it) },
+                onSelectTab = { category ->
+                    if (state.selectedTab != category) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.selectTab(category)
+                    }
                 }
-            }
+            )
         }
     ) { innerPadding ->
+        val groceriesListState = rememberLazyListState()
+        val miscListState = rememberLazyListState()
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -280,7 +255,10 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             AnimatedContent(
                 targetState = state,
                 contentKey = { it.selectedTab },
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                transitionSpec = {
+                    fadeIn(animationSpec = ExpressiveMotionScheme.defaultEffectsSpec()) togetherWith
+                        fadeOut(animationSpec = ExpressiveMotionScheme.fastEffectsSpec())
+                },
                 label = "tab_content",
                 modifier = Modifier.fillMaxSize()
             ) { tabState ->
@@ -302,7 +280,10 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                         )
                     }
                 } else {
-                    val listState = rememberLazyListState()
+                    val listState = when (tabState.selectedTab) {
+                        ShoppingCategory.GROCERIES -> groceriesListState
+                        ShoppingCategory.MISC -> miscListState
+                    }
                     LaunchedEffect(listState.isScrollInProgress) {
                         if (listState.isScrollInProgress && openedItemId != null) {
                             openedItemId = null
@@ -1469,5 +1450,113 @@ private fun formatShareLine(item: ShoppingItem, isChecked: Boolean): String {
         "$prefix${item.title} (${item.note})"
     } else {
         "$prefix${item.title}"
+    }
+}
+
+@Composable
+private fun ExpressiveNavigationBar(
+    selectedTab: ShoppingCategory,
+    titleFor: (ShoppingCategory) -> String,
+    iconFor: (ShoppingCategory) -> ListIcon,
+    onSelectTab: (ShoppingCategory) -> Unit
+) {
+    val categories = ShoppingCategory.entries
+    val selectedIndex = categories.indexOf(selectedTab).coerceAtLeast(0)
+    val baseIndicatorWidth = 64.dp
+    val indicatorHeight = 32.dp
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+                .fillMaxWidth()
+                .height(80.dp)
+        ) {
+            val tabWidth = maxWidth / categories.size
+            val targetOffsetX = tabWidth * selectedIndex + (tabWidth - baseIndicatorWidth) / 2
+            val indicatorOffsetX by animateDpAsState(
+                targetValue = targetOffsetX,
+                animationSpec = ExpressiveMotionScheme.fastSpatialSpec(),
+                label = "nav_pill_offset_x"
+            )
+            val travelDelta = abs((indicatorOffsetX - targetOffsetX).value)
+            val pillStretch = (travelDelta * 0.14f).coerceAtMost(18f).dp
+            val pillWidth = baseIndicatorWidth + pillStretch
+
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffsetX - pillStretch / 2, y = 14.dp)
+                    .size(width = pillWidth, height = indicatorHeight)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+            )
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                categories.forEach { category ->
+                    val selected = category == selectedTab
+                    val tabTitle = titleFor(category)
+                    val iconRes = listIconRes(iconFor(category), selected = selected)
+
+                    val iconColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = ExpressiveMotionScheme.fastEffectsSpec(),
+                        label = "nav_icon_color"
+                    )
+                    val textColor by animateColorAsState(
+                        targetValue = if (selected) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        animationSpec = ExpressiveMotionScheme.fastEffectsSpec(),
+                        label = "nav_text_color"
+                    )
+
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { onSelectTab(category) }
+                            )
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.size(width = baseIndicatorWidth, height = indicatorHeight)
+                        ) {
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = tabTitle,
+                                tint = iconColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = tabTitle,
+                            color = textColor,
+                            fontSize = 14.sp,
+                            lineHeight = 16.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
     }
 }
