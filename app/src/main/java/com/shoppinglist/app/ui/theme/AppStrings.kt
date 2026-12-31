@@ -162,8 +162,8 @@ data class AppStrings(
 
 private val EnglishStrings = AppStrings(
     language = ResolvedLanguage.EN,
-    defaultGroceries = "Groceries",
-    defaultMisc = "Other",
+    defaultGroceries = "List 1",
+    defaultMisc = "List 2",
     renameListAction = "Rename list",
     renameListTitle = "List name",
     renameListDesc = { "Rename list \"$it\"" },
@@ -250,8 +250,8 @@ private val EnglishStrings = AppStrings(
 
 private val RussianStrings = AppStrings(
     language = ResolvedLanguage.RU,
-    defaultGroceries = "Продукты",
-    defaultMisc = "Разное",
+    defaultGroceries = "Лист 1",
+    defaultMisc = "Лист 2",
     renameListAction = "Переименовать список",
     renameListTitle = "Название списка",
     renameListDesc = { "Переименовать список «$it»" },
@@ -338,8 +338,8 @@ private val RussianStrings = AppStrings(
 
 private val UkrainianStrings = AppStrings(
     language = ResolvedLanguage.UK,
-    defaultGroceries = "Продукти",
-    defaultMisc = "Різне",
+    defaultGroceries = "Список 1",
+    defaultMisc = "Список 2",
     renameListAction = "Перейменувати список",
     renameListTitle = "Назва списку",
     renameListDesc = { "Перейменувати список «$it»" },
@@ -426,8 +426,8 @@ private val UkrainianStrings = AppStrings(
 
 private val GermanStrings = AppStrings(
     language = ResolvedLanguage.DE,
-    defaultGroceries = "Einkäufe",
-    defaultMisc = "Sonstiges",
+    defaultGroceries = "Liste 1",
+    defaultMisc = "Liste 2",
     renameListAction = "Liste umbenennen",
     renameListTitle = "Listenname",
     renameListDesc = { "Liste „$it“ umbenennen" },
@@ -514,8 +514,8 @@ private val GermanStrings = AppStrings(
 
 private val FrenchStrings = AppStrings(
     language = ResolvedLanguage.FR,
-    defaultGroceries = "Courses",
-    defaultMisc = "Divers",
+    defaultGroceries = "Liste 1",
+    defaultMisc = "Liste 2",
     renameListAction = "Renommer la liste",
     renameListTitle = "Nom de la liste",
     renameListDesc = { "Renommer la liste « $it »" },
@@ -602,8 +602,8 @@ private val FrenchStrings = AppStrings(
 
 private val ItalianStrings = AppStrings(
     language = ResolvedLanguage.IT,
-    defaultGroceries = "Spesa",
-    defaultMisc = "Varie",
+    defaultGroceries = "Lista 1",
+    defaultMisc = "Lista 2",
     renameListAction = "Rinomina lista",
     renameListTitle = "Nome della lista",
     renameListDesc = { "Rinomina la lista «$it»" },
@@ -690,8 +690,8 @@ private val ItalianStrings = AppStrings(
 
 private val SpanishStrings = AppStrings(
     language = ResolvedLanguage.ES,
-    defaultGroceries = "Compras",
-    defaultMisc = "Varios",
+    defaultGroceries = "Lista 1",
+    defaultMisc = "Lista 2",
     renameListAction = "Renombrar lista",
     renameListTitle = "Nombre de la lista",
     renameListDesc = { "Renombrar la lista «$it»" },
@@ -778,8 +778,8 @@ private val SpanishStrings = AppStrings(
 
 private val CzechStrings = AppStrings(
     language = ResolvedLanguage.CS,
-    defaultGroceries = "Nákup",
-    defaultMisc = "Ostatní",
+    defaultGroceries = "Seznam 1",
+    defaultMisc = "Seznam 2",
     renameListAction = "Přejmenovat seznam",
     renameListTitle = "Název seznamu",
     renameListDesc = { "Přejmenovat seznam „$it“" },
@@ -866,8 +866,8 @@ private val CzechStrings = AppStrings(
 
 private val PolishStrings = AppStrings(
     language = ResolvedLanguage.PL,
-    defaultGroceries = "Zakupy",
-    defaultMisc = "Inne",
+    defaultGroceries = "Lista 1",
+    defaultMisc = "Lista 2",
     renameListAction = "Zmień nazwę listy",
     renameListTitle = "Nazwa listy",
     renameListDesc = { "Zmień nazwę listy „$it”" },

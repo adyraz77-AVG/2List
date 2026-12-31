@@ -523,30 +523,8 @@ fun RenameListDialog(
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
                 )
-                if (currentTitle != defaultTitle) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    TextButton(
-                        onClick = {
-                            val clampedDefault = defaultTitle.take(14)
-                            fieldValue = TextFieldValue(
-                                text = clampedDefault,
-                                selection = TextRange(clampedDefault.length)
-                            )
-                        }
-                    ) {
-                        Text(strings.defaultNameButton(defaultTitle))
-                    }
-                }
 
                 Spacer(modifier = Modifier.height(14.dp))
-
-                Text(
-                    text = "${strings.listIconLabel}: ${strings.iconLabel(selectedIcon)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
 
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),

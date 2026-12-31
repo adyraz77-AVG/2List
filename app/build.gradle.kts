@@ -16,8 +16,8 @@ android {
         applicationId = "com.twolist.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 22
-        versionName = "1.3.18"
+        versionCode = 23
+        versionName = "1.3.19"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -53,6 +53,9 @@ android {
                 signingConfigs.getByName("release")
             } else {
                 signingConfigs.getByName("debug")
+            }
+            ndk {
+                debugSymbolLevel = "FULL"
             }
         }
         debug {
