@@ -10,14 +10,14 @@ plugins {
 
 android {
     namespace = "com.shoppinglist.app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.twolist.app"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 20
-        versionName = "1.3.16"
+        targetSdk = 36
+        versionCode = 21
+        versionName = "1.3.17"
 
         vectorDrawables {
             useSupportLibrary = true
