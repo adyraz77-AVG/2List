@@ -119,9 +119,9 @@ class ShoppingViewModel(application: Application) : AndroidViewModel(application
         defaultTitle: String,
         icon: ListIcon
     ) {
-        val trimmed = newTitle.trim()
+        val trimmed = newTitle.trim().take(14)
         // Persist empty string when matching the localized default so language switches keep translating it.
-        val valueToStore = if (trimmed.isEmpty() || trimmed == defaultTitle) "" else trimmed
+        val valueToStore = if (trimmed.isEmpty() || trimmed == defaultTitle.take(14)) "" else trimmed
         viewModelScope.launch {
             repository.update { state ->
                 when (category) {

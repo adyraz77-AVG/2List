@@ -462,10 +462,11 @@ fun RenameListDialog(
 ) {
     val strings = LocalAppStrings.current
     var fieldValue by remember(currentTitle) {
+        val initialText = currentTitle.take(14)
         mutableStateOf(
             TextFieldValue(
-                text = currentTitle,
-                selection = TextRange(currentTitle.length)
+                text = initialText,
+                selection = TextRange(initialText.length)
             )
         )
     }
@@ -487,10 +488,22 @@ fun RenameListDialog(
             )
         },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = fieldValue,
-                    onValueChange = { fieldValue = it },
+                    onValueChange = { newValue ->
+                        fieldValue = if (newValue.text.length <= 14) {
+                            newValue
+                        } else {
+                            TextFieldValue(
+                                text = newValue.text.take(14),
+                                selection = TextRange(
+                                    newValue.selection.start.coerceAtMost(14),
+                                    newValue.selection.end.coerceAtMost(14)
+                                )
+                            )
+                        }
+                    },
                     label = { Text(strings.nameLabel) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
@@ -514,9 +527,10 @@ fun RenameListDialog(
                     Spacer(modifier = Modifier.height(6.dp))
                     TextButton(
                         onClick = {
+                            val clampedDefault = defaultTitle.take(14)
                             fieldValue = TextFieldValue(
-                                text = defaultTitle,
-                                selection = TextRange(defaultTitle.length)
+                                text = clampedDefault,
+                                selection = TextRange(clampedDefault.length)
                             )
                         }
                     ) {
