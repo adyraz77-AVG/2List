@@ -54,6 +54,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -64,6 +65,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -208,26 +210,65 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
         containerColor = MaterialTheme.colorScheme.surface,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    showAddSheet = true
-                },
-                shape = RoundedCornerShape(18.dp),
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                elevation = FloatingActionButtonDefaults.elevation(
-                    defaultElevation = 2.dp,
-                    pressedElevation = 2.dp,
-                    focusedElevation = 2.dp,
-                    hoveredElevation = 2.dp
-                )
+            var swapRotationCount by remember { mutableIntStateOf(0) }
+            val swapIconRotation by animateFloatAsState(
+                targetValue = swapRotationCount * 180f,
+                animationSpec = ExpressiveMotionScheme.fastSpatialSpec(),
+                label = "swap_list_rotation"
+            )
+            val nextCategory = if (state.selectedTab == ShoppingCategory.GROCERIES) {
+                ShoppingCategory.MISC
+            } else {
+                ShoppingCategory.GROCERIES
+            }
+            val fabElevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 2.dp,
+                pressedElevation = 2.dp,
+                focusedElevation = 2.dp,
+                hoveredElevation = 2.dp
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = strings.addItemDesc,
-                    modifier = Modifier.size(26.dp)
-                )
+                SmallFloatingActionButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        swapRotationCount += 1
+                        viewModel.selectTab(nextCategory)
+                    },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    elevation = fabElevation,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_swap_horiz),
+                        contentDescription = state.titleFor(nextCategory, strings),
+                        modifier = Modifier
+                            .size(22.dp)
+                            .rotate(swapIconRotation)
+                    )
+                }
+
+                FloatingActionButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        showAddSheet = true
+                    },
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    elevation = fabElevation
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = strings.addItemDesc,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
             }
         },
         bottomBar = {
@@ -297,7 +338,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                             start = 16.dp,
                             end = 16.dp,
                             top = 66.dp,
-                            bottom = 104.dp
+                            bottom = 136.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
