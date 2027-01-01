@@ -52,6 +52,10 @@ import androidx.wear.compose.material.Text
 import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
+import androidx.wear.compose.material3.ScreenScaffold
 import com.shoppinglist.app.wear.R
 import com.shoppinglist.app.wear.data.ItemPriority
 import com.shoppinglist.app.wear.data.ListIcon
@@ -129,8 +133,8 @@ private fun WearListScreen(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            item(key = "top_split_pill") {
-                SplitListHeaderPill(
+            item(key = "top_header_buttons") {
+                HeaderActionButtons(
                     listIcon = state.listIcon,
                     onSwitchClick = onSwitchList
                 )
@@ -178,52 +182,42 @@ private fun WearListScreen(
 }
 
 @Composable
-private fun SplitListHeaderPill(
+private fun HeaderActionButtons(
     listIcon: ListIcon,
     onSwitchClick: () -> Unit
 ) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .height(36.dp)
-            .width(104.dp)
-            .clip(CircleShape)
-            .background(Color(0xFF202531))
-            .border(BorderStroke(1.dp, Color(0xFF394152)), CircleShape)
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFADC6FF))
         ) {
             Icon(
                 painter = painterResource(wearListIconRes(listIcon, selected = true)),
                 contentDescription = null,
-                tint = Color(0xFFADC6FF),
-                modifier = Modifier.size(18.dp)
+                tint = Color.Black,
+                modifier = Modifier.size(22.dp)
             )
         }
 
         Box(
-            modifier = Modifier
-                .width(1.dp)
-                .height(20.dp)
-                .background(Color(0xFF394152))
-        )
-
-        Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color(0xFFADC6FF))
                 .clickable(onClick = onSwitchClick)
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_swap_horiz),
                 contentDescription = null,
-                tint = MaterialTheme.colors.onSurface,
-                modifier = Modifier.size(18.dp)
+                tint = Color.Black,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
@@ -243,15 +237,15 @@ private fun WearShoppingItemRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
             .background(bgColor)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 10.dp)
+            .padding(horizontal = 12.dp, vertical = 12.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(28.dp)
+                .size(30.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onToggleChecked)
         ) {
@@ -259,7 +253,7 @@ private fun WearShoppingItemRow(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFADC6FF))
                 ) {
@@ -267,24 +261,25 @@ private fun WearShoppingItemRow(
                         painter = painterResource(R.drawable.ic_check),
                         contentDescription = null,
                         tint = Color(0xFF002F65),
-                        modifier = Modifier.size(13.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                 }
             } else {
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .size(22.dp)
                         .border(2.dp, Color(0xFF8E9199), CircleShape)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
         Text(
             text = item.title,
-            style = MaterialTheme.typography.body2.copy(
-                fontSize = 14.sp,
+            style = MaterialTheme.typography.body1.copy(
+                fontSize = 15.sp,
+                lineHeight = 19.sp,
                 textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None
             ),
             color = textColor,
@@ -293,11 +288,11 @@ private fun WearShoppingItemRow(
             modifier = Modifier.weight(1f)
         )
 
-        Spacer(modifier = Modifier.width(6.dp))
+        Spacer(modifier = Modifier.width(8.dp))
 
         Box(
             modifier = Modifier
-                .size(10.dp)
+                .size(11.dp)
                 .clip(CircleShape)
                 .background(dotColor)
         )
@@ -313,122 +308,114 @@ private fun WearItemDetailsScreen(
 ) {
     val listState = rememberScalingLazyListState()
 
-    Scaffold(
+    ScreenScaffold(
+        scrollState = listState,
         timeText = { TimeText() },
-        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
-        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
+        edgeButton = {
+            EdgeButton(
+                onClick = onBack,
+                buttonSize = EdgeButtonSize.Medium,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFADC6FF),
+                    contentColor = Color.Black
+                )
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = strings.back,
+                    tint = Color.Black,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
     ) {
         ScalingLazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = 28.dp,
-                bottom = 36.dp,
+                bottom = 58.dp,
                 start = 12.dp,
                 end = 12.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             item(key = "detail_title") {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.title3,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colors.onBackground,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
-                )
-            }
-
-            item(key = "detail_note") {
-                val hasNote = item.note.isNotBlank()
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF20232C))
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(0xFF222734))
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Text(
-                        text = if (hasNote) item.note else strings.noNote,
-                        style = MaterialTheme.typography.body2,
-                        color = if (hasNote) Color(0xFFE3E4EA) else Color(0xFF8E9199),
+                        text = item.title,
+                        style = MaterialTheme.typography.body1.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 20.sp
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colors.onBackground,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            item(key = "detail_priority_label") {
-                Text(
-                    text = strings.priorityLabel,
-                    style = MaterialTheme.typography.caption1,
-                    color = MaterialTheme.colors.onSurfaceVariant
-                )
-            }
-
-            items(
-                items = ItemPriority.entries,
-                key = { it.name }
-            ) { priority ->
-                val isSelected = item.priority == priority
-                val pColor = wearPriorityColor(priority)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(CircleShape)
-                        .background(if (isSelected) Color(0xFF2C3242) else Color(0xFF1A1C23))
-                        .border(
-                            width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) pColor else Color(0xFF313540),
-                            shape = CircleShape
-                        )
-                        .clickable { onSelectPriority(priority) }
-                        .padding(horizontal = 12.dp, vertical = 9.dp)
-                ) {
+            if (item.note.isNotBlank()) {
+                item(key = "detail_note") {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(pColor)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = strings.priorityName(priority),
-                        style = MaterialTheme.typography.body2,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = Color(0xFFE3E4EA)
-                    )
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0xFF1B1E26))
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = item.note,
+                            style = MaterialTheme.typography.body2,
+                            color = Color(0xFFD2D5DF),
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
 
-            item(key = "detail_back") {
-                Chip(
-                    onClick = onBack,
-                    label = {
-                        Text(
-                            text = strings.back,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    icon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back),
-                            contentDescription = strings.back,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    },
-                    colors = ChipDefaults.secondaryChipColors(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp)
-                )
+            item(key = "detail_priority_row") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                ) {
+                    ItemPriority.entries.forEach { priority ->
+                        val isSelected = item.priority == priority
+                        val pColor = wearPriorityColor(priority)
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    if (isSelected) Color(0xFF2C3242) else Color(0xFF1A1C23)
+                                )
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) pColor else Color(0xFF313540),
+                                    shape = CircleShape
+                                )
+                                .clickable { onSelectPriority(priority) }
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(pColor)
+                            )
+                        }
+                    }
+                }
             }
         }
     }

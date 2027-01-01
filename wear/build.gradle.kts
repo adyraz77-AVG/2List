@@ -16,8 +16,8 @@ android {
         applicationId = "com.twolist.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 26
-        versionName = "1.4.1"
+        versionCode = 28
+        versionName = "1.4.2"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -95,6 +95,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
 
     implementation("androidx.wear.compose:compose-material:1.4.0")
+    implementation("androidx.wear.compose:compose-material3:1.0.0-alpha28")
     implementation("androidx.wear.compose:compose-foundation:1.4.0")
     implementation("androidx.wear.watchface:watchface-complications-data-source-ktx:1.2.1")
 
