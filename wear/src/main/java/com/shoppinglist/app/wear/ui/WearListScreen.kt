@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +46,6 @@ import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.Icon
-import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Scaffold
 import androidx.wear.compose.material.Text
@@ -53,9 +53,12 @@ import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.dynamicColorScheme
 import com.shoppinglist.app.wear.R
 import com.shoppinglist.app.wear.data.ItemPriority
 import com.shoppinglist.app.wear.data.ListIcon
@@ -72,7 +75,19 @@ fun WearApp(viewModel: WearViewModel) {
         state.allItems.find { it.id == id }
     }
 
-    MaterialTheme {
+    val context = LocalContext.current
+    val colorScheme = dynamicColorScheme(context) ?: ColorScheme(
+        primary = Color(0xFFADC6FF),
+        onPrimary = Color(0xFF002F65),
+        surfaceContainer = Color(0xFF20232C),
+        surfaceContainerLow = Color(0xFF17191F),
+        surfaceContainerHigh = Color(0xFF2C3242),
+        onSurface = Color(0xFFE3E4EA),
+        onSurfaceVariant = Color(0xFF8E9199),
+        outline = Color(0xFF394152)
+    )
+
+    MaterialTheme(colorScheme = colorScheme) {
         if (selectedItem != null) {
             BackHandler {
                 selectedItemId = null
@@ -143,9 +158,9 @@ private fun WearListScreen(
             item(key = "list_title") {
                 Text(
                     text = state.listTitle.ifBlank { strings.defaultTitleFor(state.selectedTab) },
-                    style = MaterialTheme.typography.title3,
+                    style = androidx.wear.compose.material.MaterialTheme.typography.title3,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colors.onBackground,
+                    color = MaterialTheme.colorScheme.onBackground,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -159,8 +174,8 @@ private fun WearListScreen(
                 item(key = "empty") {
                     Text(
                         text = strings.emptyList,
-                        style = MaterialTheme.typography.body2,
-                        color = MaterialTheme.colors.onSurfaceVariant,
+                        style = androidx.wear.compose.material.MaterialTheme.typography.body2,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 12.dp)
                     )
@@ -195,12 +210,12 @@ private fun HeaderActionButtons(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Color(0xFFADC6FF))
+                .background(MaterialTheme.colorScheme.primary)
         ) {
             Icon(
                 painter = painterResource(wearListIconRes(listIcon, selected = true)),
                 contentDescription = null,
-                tint = Color.Black,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -210,13 +225,13 @@ private fun HeaderActionButtons(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(Color(0xFFADC6FF))
+                .background(MaterialTheme.colorScheme.primary)
                 .clickable(onClick = onSwitchClick)
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_swap_horiz),
                 contentDescription = null,
-                tint = Color.Black,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -230,8 +245,16 @@ private fun WearShoppingItemRow(
     onClick: () -> Unit
 ) {
     val dotColor = wearPriorityColor(item.priority)
-    val bgColor = if (item.isChecked) Color(0xFF17191F) else Color(0xFF20232C)
-    val textColor = if (item.isChecked) Color(0xFF8E9199) else Color(0xFFE3E4EA)
+    val bgColor = if (item.isChecked) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
+    val textColor = if (item.isChecked) {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -255,12 +278,12 @@ private fun WearShoppingItemRow(
                     modifier = Modifier
                         .size(22.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFADC6FF))
+                        .background(MaterialTheme.colorScheme.primary)
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_check),
                         contentDescription = null,
-                        tint = Color(0xFF002F65),
+                        tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -268,7 +291,7 @@ private fun WearShoppingItemRow(
                 Box(
                     modifier = Modifier
                         .size(22.dp)
-                        .border(2.dp, Color(0xFF8E9199), CircleShape)
+                        .border(2.dp, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
                 )
             }
         }
@@ -277,7 +300,7 @@ private fun WearShoppingItemRow(
 
         Text(
             text = item.title,
-            style = MaterialTheme.typography.body1.copy(
+            style = androidx.wear.compose.material.MaterialTheme.typography.body1.copy(
                 fontSize = 15.sp,
                 lineHeight = 19.sp,
                 textDecoration = if (item.isChecked) TextDecoration.LineThrough else TextDecoration.None
@@ -316,14 +339,14 @@ private fun WearItemDetailsScreen(
                 onClick = onBack,
                 buttonSize = EdgeButtonSize.Medium,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFADC6FF),
-                    contentColor = Color.Black
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
                     contentDescription = strings.back,
-                    tint = Color.Black,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -346,17 +369,17 @@ private fun WearItemDetailsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xFF222734))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Text(
                         text = item.title,
-                        style = MaterialTheme.typography.body1.copy(
+                        style = androidx.wear.compose.material.MaterialTheme.typography.body1.copy(
                             fontSize = 15.sp,
                             lineHeight = 20.sp
                         ),
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colors.onBackground,
+                        color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -369,13 +392,13 @@ private fun WearItemDetailsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(20.dp))
-                            .background(Color(0xFF1B1E26))
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow)
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Text(
                             text = item.note,
-                            style = MaterialTheme.typography.body2,
-                            color = Color(0xFFD2D5DF),
+                            style = androidx.wear.compose.material.MaterialTheme.typography.body2,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -398,11 +421,15 @@ private fun WearItemDetailsScreen(
                                 .size(40.dp)
                                 .clip(CircleShape)
                                 .background(
-                                    if (isSelected) Color(0xFF2C3242) else Color(0xFF1A1C23)
+                                    if (isSelected) {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                    }
                                 )
                                 .border(
                                     width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) pColor else Color(0xFF313540),
+                                    color = if (isSelected) pColor else MaterialTheme.colorScheme.outline,
                                     shape = CircleShape
                                 )
                                 .clickable { onSelectPriority(priority) }

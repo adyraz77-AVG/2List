@@ -16,8 +16,8 @@ android {
         applicationId = "com.twolist.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 28
-        versionName = "1.4.2"
+        versionCode = 30
+        versionName = "1.4.3"
 
         vectorDrawables {
             useSupportLibrary = true

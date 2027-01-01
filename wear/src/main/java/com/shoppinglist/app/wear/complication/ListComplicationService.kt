@@ -13,6 +13,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.shoppinglist.app.wear.R
 import com.shoppinglist.app.wear.WearMainActivity
+import com.shoppinglist.app.wear.data.ShoppingCategory
 import com.shoppinglist.app.wear.data.WearRepository
 
 class ListComplicationService : SuspendingComplicationDataSourceService() {
@@ -23,10 +24,13 @@ class ListComplicationService : SuspendingComplicationDataSourceService() {
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         val state = WearRepository.getInstance(applicationContext).state.value
-        val tabItems = state.items.filter { it.category == state.lastTab }
-        val activeCount = tabItems.count { !it.isChecked }
-        val checkedCount = tabItems.count { it.isChecked }
-        val text = "$activeCount / $checkedCount"
+        val list1Active = state.items.count {
+            it.category == ShoppingCategory.GROCERIES && !it.isChecked
+        }
+        val list2Active = state.items.count {
+            it.category == ShoppingCategory.MISC && !it.isChecked
+        }
+        val text = "$list1Active / $list2Active"
 
         val tapIntent = Intent(this, WearMainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
