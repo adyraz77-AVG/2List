@@ -1,5 +1,9 @@
 package com.shoppinglist.app.ui.components
 
+import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -11,8 +15,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -35,6 +41,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -44,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +64,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +80,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.shoppinglist.app.R
 import com.shoppinglist.app.data.AppLanguage
 import com.shoppinglist.app.data.ItemPriority
@@ -91,6 +105,7 @@ fun ItemEditorBottomSheet(
         if (it == ShoppingCategory.GROCERIES) ListIcon.GROCERIES else ListIcon.MISC
     },
     checkedItems: List<ShoppingItem> = emptyList(),
+    isActivityImeVisible: Boolean = false,
     onRestoreCheckedItem: ((ShoppingItem) -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (title: String, note: String, category: ShoppingCategory, priority: ItemPriority, isChecked: Boolean) -> Unit,
@@ -128,16 +143,36 @@ fun ItemEditorBottomSheet(
         }
     }
 
-    LaunchedEffect(Unit) {
-        runCatching { focusRequester.requestFocus() }
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    LaunchedEffect(isLandscape) {
+        if (!isLandscape) {
+            runCatching { focusRequester.requestFocus() }
+        }
     }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
+        val localImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        val isImeVisible = isActivityImeVisible || localImeVisible
+        val keyboardController = LocalSoftwareKeyboardController.current
+        val focusManager = LocalFocusManager.current
+        DialogBackHandler(
+            onBack = {
+                if (isImeVisible) {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                } else {
+                    onDismiss()
+                }
+            }
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -457,11 +492,12 @@ fun RenameListDialog(
     currentTitle: String,
     defaultTitle: String,
     currentIcon: ListIcon,
+    isActivityImeVisible: Boolean = false,
     onSave: (String, ListIcon) -> Unit,
     onDismiss: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    var fieldValue by remember(currentTitle) {
+    var fieldValue by rememberSaveable(currentTitle, stateSaver = TextFieldValue.Saver) {
         val initialText = currentTitle.take(14)
         mutableStateOf(
             TextFieldValue(
@@ -470,16 +506,21 @@ fun RenameListDialog(
             )
         )
     }
-    var selectedIcon by remember(currentIcon) { mutableStateOf(currentIcon) }
+    var selectedIcon by rememberSaveable(currentIcon) { mutableStateOf(currentIcon) }
     val focusRequester = remember { FocusRequester() }
     val canSave = fieldValue.text.isNotBlank()
 
-    LaunchedEffect(Unit) {
-        runCatching { focusRequester.requestFocus() }
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    LaunchedEffect(isLandscape) {
+        if (!isLandscape) {
+            runCatching { focusRequester.requestFocus() }
+        }
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = false),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
@@ -488,6 +529,21 @@ fun RenameListDialog(
             )
         },
         text = {
+            val localImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            val isImeVisible = isActivityImeVisible || localImeVisible
+            val keyboardController = LocalSoftwareKeyboardController.current
+            val focusManager = LocalFocusManager.current
+            DialogBackHandler(
+                onBack = {
+                    if (isImeVisible) {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                    } else {
+                        onDismiss()
+                    }
+                }
+            )
+
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = fieldValue,
@@ -962,6 +1018,19 @@ private fun ExpressiveDialogActionBar(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DialogBackHandler(onBack: () -> Unit) {
+    val view = LocalView.current
+    val dialogBackOwner = remember(view) { view.findViewTreeOnBackPressedDispatcherOwner() }
+    if (dialogBackOwner != null) {
+        CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides dialogBackOwner) {
+            BackHandler(enabled = true, onBack = onBack)
+        }
+    } else {
+        BackHandler(enabled = true, onBack = onBack)
     }
 }
 

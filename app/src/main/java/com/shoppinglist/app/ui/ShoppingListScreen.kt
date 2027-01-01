@@ -2,6 +2,7 @@ package com.shoppinglist.app.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.provider.CalendarContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,12 +34,17 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -53,6 +59,9 @@ import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarDuration
@@ -69,6 +78,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +88,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -130,15 +141,21 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
 
-    var showAddSheet by remember { mutableStateOf(false) }
-    var editingItem by remember { mutableStateOf<ShoppingItem?>(null) }
-    var showRenameDialog by remember { mutableStateOf(false) }
-    var showThemeDialog by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showAddSheet by rememberSaveable { mutableStateOf(false) }
+    var editingItemId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editingItem = editingItemId?.let { id ->
+        state.activeItems.find { it.id == id } ?: state.checkedItems.find { it.id == id }
+    }
+    var showRenameDialog by rememberSaveable { mutableStateOf(false) }
+    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
+    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
     var showOverflowMenu by remember { mutableStateOf(false) }
-    var showClearConfirm by remember { mutableStateOf(false) }
-    var showImportExportDialog by remember { mutableStateOf(false) }
+    var showClearConfirm by rememberSaveable { mutableStateOf(false) }
+    var showImportExportDialog by rememberSaveable { mutableStateOf(false) }
     var openedItemId by remember { mutableStateOf<String?>(null) }
+
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isActivityImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     LaunchedEffect(state.selectedTab) {
         openedItemId = null
@@ -205,86 +222,94 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
         }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.surface,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        floatingActionButton = {
-            var swapRotationCount by remember { mutableIntStateOf(0) }
-            val swapIconRotation by animateFloatAsState(
-                targetValue = swapRotationCount * 180f,
-                animationSpec = ExpressiveMotionScheme.fastSpatialSpec(),
-                label = "swap_list_rotation"
-            )
-            val nextCategory = if (state.selectedTab == ShoppingCategory.GROCERIES) {
-                ShoppingCategory.MISC
-            } else {
-                ShoppingCategory.GROCERIES
-            }
-            val fabElevation = FloatingActionButtonDefaults.elevation(
-                defaultElevation = 2.dp,
-                pressedElevation = 2.dp,
-                focusedElevation = 2.dp,
-                hoveredElevation = 2.dp
-            )
+    val fabElevation = FloatingActionButtonDefaults.elevation(
+        defaultElevation = 2.dp,
+        pressedElevation = 2.dp,
+        focusedElevation = 2.dp,
+        hoveredElevation = 2.dp
+    )
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                SmallFloatingActionButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        swapRotationCount += 1
-                        viewModel.selectTab(nextCategory)
-                    },
-                    shape = CircleShape,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    elevation = fabElevation,
-                    modifier = Modifier.size(40.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_swap_horiz),
-                        contentDescription = state.titleFor(nextCategory, strings),
-                        modifier = Modifier
-                            .size(22.dp)
-                            .rotate(swapIconRotation)
+    Row(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            containerColor = MaterialTheme.colorScheme.surface,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            floatingActionButton = {
+                if (!isLandscape) {
+                    var swapRotationCount by remember { mutableIntStateOf(0) }
+                    val swapIconRotation by animateFloatAsState(
+                        targetValue = swapRotationCount * 180f,
+                        animationSpec = ExpressiveMotionScheme.fastSpatialSpec(),
+                        label = "swap_list_rotation"
                     )
-                }
+                    val nextCategory = if (state.selectedTab == ShoppingCategory.GROCERIES) {
+                        ShoppingCategory.MISC
+                    } else {
+                        ShoppingCategory.GROCERIES
+                    }
 
-                FloatingActionButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        showAddSheet = true
-                    },
-                    shape = RoundedCornerShape(18.dp),
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    elevation = fabElevation
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = strings.addItemDesc,
-                        modifier = Modifier.size(26.dp)
-                    )
-                }
-            }
-        },
-        bottomBar = {
-            ExpressiveNavigationBar(
-                selectedTab = state.selectedTab,
-                titleFor = { state.titleFor(it, strings) },
-                iconFor = { state.iconFor(it) },
-                onSelectTab = { category ->
-                    if (state.selectedTab != category) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        viewModel.selectTab(category)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        SmallFloatingActionButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                swapRotationCount += 1
+                                viewModel.selectTab(nextCategory)
+                            },
+                            shape = CircleShape,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            elevation = fabElevation,
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_swap_horiz),
+                                contentDescription = state.titleFor(nextCategory, strings),
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .rotate(swapIconRotation)
+                            )
+                        }
+
+                        FloatingActionButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                showAddSheet = true
+                            },
+                            shape = RoundedCornerShape(18.dp),
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            elevation = fabElevation
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_add),
+                                contentDescription = strings.addItemDesc,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
                     }
                 }
-            )
-        }
-    ) { innerPadding ->
+            },
+            bottomBar = {
+                if (!isLandscape) {
+                    ExpressiveNavigationBar(
+                        selectedTab = state.selectedTab,
+                        titleFor = { state.titleFor(it, strings) },
+                        iconFor = { state.iconFor(it) },
+                        onSelectTab = { category ->
+                            if (state.selectedTab != category) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.selectTab(category)
+                            }
+                        }
+                    )
+                }
+            }
+        ) { innerPadding ->
         val groceriesListState = rememberLazyListState()
         val miscListState = rememberLazyListState()
 
@@ -338,37 +363,40 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                             start = 16.dp,
                             end = 16.dp,
                             top = 66.dp,
-                            bottom = 136.dp
+                            bottom = if (isLandscape) 24.dp else 136.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         item(key = "list_title_header") {
-                            EditableListTitle(
-                                title = tabListTitle,
-                                contentDesc = strings.renameListDesc(tabListTitle),
-                                onClick = { showRenameDialog = true },
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier
-                                    .padding(bottom = 4.dp)
+                                    .fillMaxWidth()
+                                    .padding(bottom = 10.dp)
                                     .animateItem()
-                            )
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                ) {
+                                    Text(
+                                        text = "${tabState.activeItems.size} / ${tabState.checkedItems.size}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                    )
+                                }
+                                EditableListTitle(
+                                    title = tabListTitle,
+                                    contentDesc = strings.renameListDesc(tabListTitle),
+                                    onClick = { showRenameDialog = true },
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                            }
                         }
-                    val subtitle = if (tabState.activeItems.isNotEmpty() || tabState.checkedItems.isNotEmpty()) {
-                        "${tabState.activeItems.size} / ${tabState.checkedItems.size}"
-                    } else {
-                        null
-                    }
-                    if (subtitle != null) {
-                        item(key = "status_summary") {
-                            Text(
-                                text = subtitle,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp)
-                                    .animateItem()
-                            )
-                        }
-                    }
 
                     if (tabState.activeItems.isEmpty() && tabState.checkedItems.isNotEmpty()) {
                         item(key = "all_done_banner") {
@@ -430,7 +458,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                                 if (isOpened) {
                                     openedItemId = null
                                 } else {
-                                    editingItem = item
+                                    editingItemId = item.id
                                 }
                             },
                             modifier = Modifier.animateItem(
@@ -511,7 +539,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                                         if (isOpened) {
                                             openedItemId = null
                                         } else {
-                                            editingItem = item
+                                            editingItemId = item.id
                                         }
                                     },
                                     modifier = Modifier.animateItem(
@@ -591,6 +619,26 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
                     .padding(top = 8.dp, end = 16.dp)
             )
         }
+        }
+
+        if (isLandscape) {
+            ExpressiveNavigationRail(
+                selectedTab = state.selectedTab,
+                titleFor = { state.titleFor(it, strings) },
+                iconFor = { state.iconFor(it) },
+                addItemDesc = strings.addItemDesc,
+                onAddClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showAddSheet = true
+                },
+                onSelectTab = { category ->
+                    if (state.selectedTab != category) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        viewModel.selectTab(category)
+                    }
+                }
+            )
+        }
     }
 
     if (showAddSheet) {
@@ -600,6 +648,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             categoryLabel = { state.titleFor(it, strings) },
             categoryIcon = { state.iconFor(it) },
             checkedItems = state.allCheckedItems,
+            isActivityImeVisible = isActivityImeVisible,
             onRestoreCheckedItem = viewModel::restoreCheckedItem,
             onDismiss = { showAddSheet = false },
             onSave = { title, note, category, priority, _ ->
@@ -614,7 +663,8 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             defaultCategory = item.category,
             categoryLabel = { state.titleFor(it, strings) },
             categoryIcon = { state.iconFor(it) },
-            onDismiss = { editingItem = null },
+            isActivityImeVisible = isActivityImeVisible,
+            onDismiss = { editingItemId = null },
             onSave = { title, note, category, priority, isChecked ->
                 viewModel.updateItem(item.id, title, note, category, priority, isChecked)
             },
@@ -627,6 +677,7 @@ fun ShoppingListScreen(viewModel: ShoppingViewModel) {
             currentTitle = currentListTitle,
             defaultTitle = strings.defaultTitleFor(state.selectedTab),
             currentIcon = state.iconFor(state.selectedTab),
+            isActivityImeVisible = isActivityImeVisible,
             onSave = { newTitle, newIcon ->
                 viewModel.renameList(
                     category = state.selectedTab,
@@ -1599,5 +1650,85 @@ private fun ExpressiveNavigationBar(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExpressiveNavigationRail(
+    selectedTab: ShoppingCategory,
+    titleFor: (ShoppingCategory) -> String,
+    iconFor: (ShoppingCategory) -> ListIcon,
+    addItemDesc: String,
+    onAddClick: () -> Unit,
+    onSelectTab: (ShoppingCategory) -> Unit
+) {
+    // Bottom-to-top visual order: List 1 at bottom, List 2 above it, "+" FAB above List 2.
+    val railCategories = listOf(ShoppingCategory.MISC, ShoppingCategory.GROCERIES)
+
+    NavigationRail(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        windowInsets = WindowInsets.safeDrawing.only(
+            WindowInsetsSides.Vertical + WindowInsetsSides.End
+        )
+    ) {
+        Spacer(modifier = Modifier.weight(1f))
+
+        FloatingActionButton(
+            onClick = onAddClick,
+            shape = RoundedCornerShape(18.dp),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            elevation = FloatingActionButtonDefaults.elevation(
+                defaultElevation = 2.dp,
+                pressedElevation = 2.dp,
+                focusedElevation = 2.dp,
+                hoveredElevation = 2.dp
+            )
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = addItemDesc,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+
+        railCategories.forEach { category ->
+            Spacer(modifier = Modifier.weight(1f))
+
+            val selected = category == selectedTab
+            val tabTitle = titleFor(category)
+            val iconRes = listIconRes(iconFor(category), selected = selected)
+
+            NavigationRailItem(
+                selected = selected,
+                onClick = { onSelectTab(category) },
+                icon = {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = tabTitle,
+                        modifier = Modifier.size(24.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = tabTitle,
+                        fontSize = 13.sp,
+                        lineHeight = 15.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                colors = NavigationRailItemDefaults.colors(
+                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
     }
 }
