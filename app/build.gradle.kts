@@ -16,8 +16,8 @@ android {
         applicationId = "com.twolist.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "1.4.0"
+        versionCode = 25
+        versionName = "1.4.1"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -102,6 +102,7 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("com.google.android.gms:play-services-wearable:18.2.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

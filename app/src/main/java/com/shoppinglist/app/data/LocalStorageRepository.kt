@@ -16,7 +16,10 @@ import java.io.File
  * Strictly local JSON repository stored in app-private internal storage.
  * No network calls, no account sync, no cloud backup.
  */
-class LocalStorageRepository(context: Context) {
+class LocalStorageRepository private constructor(context: Context) {
+
+    private val appContext = context.applicationContext
+    private val wearSyncManager = WearSyncManager(appContext)
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -24,8 +27,8 @@ class LocalStorageRepository(context: Context) {
         prettyPrint = false
     }
 
-    private val storageFile = File(context.applicationContext.filesDir, "shopping_list_data.json")
-    private val tempFile = File(context.applicationContext.filesDir, "shopping_list_data.json.tmp")
+    private val storageFile = File(appContext.filesDir, "shopping_list_data.json")
+    private val tempFile = File(appContext.filesDir, "shopping_list_data.json.tmp")
     private val writeMutex = Mutex()
 
     private val _state = MutableStateFlow(loadInitialState())
@@ -48,11 +51,26 @@ class LocalStorageRepository(context: Context) {
     suspend fun update(transform: (PersistedState) -> PersistedState) {
         val updated = transform(_state.value)
         _state.value = updated
-        persist(updated)
+        val encoded = persist(updated)
+        if (encoded != null) {
+            wearSyncManager.pushState(encoded)
+        }
     }
 
-    private suspend fun persist(snapshot: PersistedState) {
-        withContext(Dispatchers.IO) {
+    suspend fun applyRemoteJson(rawJson: String) {
+        val decoded = runCatching { json.decodeFromString<PersistedState>(rawJson) }.getOrNull()
+            ?: return
+        _state.value = decoded
+        persist(decoded)
+    }
+
+    suspend fun pushCurrentToWear() {
+        val encoded = runCatching { json.encodeToString(_state.value) }.getOrNull() ?: return
+        wearSyncManager.pushState(encoded)
+    }
+
+    private suspend fun persist(snapshot: PersistedState): String? {
+        return withContext(Dispatchers.IO) {
             writeMutex.withLock {
                 try {
                     val encoded = json.encodeToString(snapshot)
@@ -61,9 +79,21 @@ class LocalStorageRepository(context: Context) {
                         storageFile.writeText(encoded, Charsets.UTF_8)
                         tempFile.delete()
                     }
+                    encoded
                 } catch (_: Exception) {
-                    // Best-effort local persistence; keep in-memory state responsive.
+                    null
                 }
+            }
+        }
+    }
+
+    companion object {
+        @Volatile
+        private var instance: LocalStorageRepository? = null
+
+        fun getInstance(context: Context): LocalStorageRepository {
+            return instance ?: synchronized(this) {
+                instance ?: LocalStorageRepository(context).also { instance = it }
             }
         }
     }

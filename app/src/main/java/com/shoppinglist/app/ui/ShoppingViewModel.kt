@@ -50,7 +50,7 @@ data class ShoppingUiState(
 
 class ShoppingViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = LocalStorageRepository(application)
+    private val repository = LocalStorageRepository.getInstance(application)
     private val _showCheckedSection = MutableStateFlow(true)
     private val _lastDeleted = MutableStateFlow<ShoppingItem?>(null)
     private val backupJson = Json {

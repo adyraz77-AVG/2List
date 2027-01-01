@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateY="3.1">
+        <!-- Handle -->
+        <path
+            android:pathData="M188,184V158a68,68 0,0 1,136 0v26"
+            android:strokeColor="#FF000000"
+            android:strokeWidth="36"
+            android:strokeLineCap="round" />
+
+        <!-- Bag body with rounded checkmark cut out via evenOdd -->
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="M146,176H366Q404,176 408,214L424,368Q430,432 366,432H146Q82,432 88,368L104,214Q108,176 146,176Z M173.15,318.85 A21.0,21.0 0,0 1,202.85 289.15 L235.68,321.98 L312.84,241.47 A21.0,21.0 0,0 1,343.16 270.53 L251.16,366.53 A21.0,21.0 0,0 1,221.15 366.85 Z" />
+    </group>
+</vector>
